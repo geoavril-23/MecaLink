@@ -11,6 +11,8 @@ from .serializers import EvaluationSerializer
 class EvaluationViewSet(viewsets.ModelViewSet):
     serializer_class = EvaluationSerializer
     permission_classes = [IsAuthenticated]
+    # Un avis ne peut être ni modifié ni supprimé via l'API
+    http_method_names = ['get', 'post', 'head', 'options']
 
     def get_queryset(self):
         user = self.request.user

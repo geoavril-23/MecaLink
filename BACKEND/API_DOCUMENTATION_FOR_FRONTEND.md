@@ -347,26 +347,25 @@ Déclencher le paiement Mobile Money via PayGate.
 ---
 
 ### `POST /api/payments/paygate-webhook/`
-Endpoint appelé automatiquement par PayGate Global après confirmation du paiement côté opérateur. **Pas d'en-tête `Authorization` requis.**
+Notification envoyée par PayGate Global après un paiement. **Pas d'en-tête `Authorization` requis.**
 
-**Payload PayGate :**
+L'adresse étant publique, le contenu reçu n'est jamais cru : le serveur interroge PayGate (`PAYGATE_VERIFY_URL`) avec la référence enregistrée lors de `initiate`. Le paiement ne passe en `HELD_IN_ESCROW` que si PayGate répond `status == 0`.
+
+**Payload (seul `identifier` est utilisé) :**
 ```json
 {
   "tx_reference": "PAYGATE-REF-12345",
-  "status": 0,
   "identifier": "3"
 }
 ```
-> `status == 0` = Succès → Payment passe en `HELD_IN_ESCROW`.
 
-**Réponse `200 OK` :**
-```json
-{
-  "message": "Webhook PayGate traité avec succès. Paiement sous séquestre.",
-  "payment_id": 3,
-  "status": "HELD_IN_ESCROW"
-}
-```
+**Réponses :**
+- `200` : notification traitée ; le champ `status` donne l'état réel du paiement
+- `400` : `identifier` manquant, ou aucune demande envoyée pour ce paiement
+- `404` : paiement introuvable
+- `502` : PayGate injoignable, le paiement reste `PENDING`
+
+Les paiements sont en lecture seule (aucune création, modification ou suppression via l'API) et chacun ne voit que les siens.
 
 ---
 

@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -14,7 +15,7 @@ class BreakdownViewSet(viewsets.ModelViewSet):
         user = self.request.user
         # Si c'est un mécanicien ou admin, on montre toutes les pannes
         # Sinon, on filtre pour ne montrer que les pannes du client connecté
-        if user.is_staff or getattr(user, 'role', '') == 'MECANICIEN':
+        if user.is_staff or getattr(user, 'role', '').upper() in ['MECANICIEN', 'MECHANIC']:
             return Breakdown.objects.all()
         return Breakdown.objects.filter(client=user)
 
@@ -22,14 +23,34 @@ class BreakdownViewSet(viewsets.ModelViewSet):
         # Assigne automatiquement le client authentifié
         serializer.save(client=self.request.user)
 
+    @action(detail=False, methods=['get'], url_path='history')
+    def history(self, request):
+        """
+        Dépannages acceptés ou terminés de l'utilisateur connecté
+        (en tant que client ou mécanicien), du plus récent au plus ancien.
+        """
+        breakdowns = Breakdown.objects.filter(
+            Q(client=request.user) | Q(mechanic=request.user),
+            status__in=['ACCEPTED', 'COMPLETED']
+        ).order_by('-created_at')
+
+        serializer = self.get_serializer(breakdowns, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
     @action(detail=False, methods=['get'], url_path='pending')
     def pending(self, request):
         """
         Récupère toutes les pannes en attente d'intervention.
         Filtre facultatif par rayon d'action (lat, lon, radius en km).
         """
+        if getattr(request.user, 'role', '').upper() not in ['MECANICIEN', 'MECHANIC'] and not request.user.is_staff:
+            return Response(
+                {"error": "Seuls les mécaniciens peuvent consulter les demandes en attente."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
         pending_breakdowns = Breakdown.objects.filter(status='PENDING')
-        
+
         lat = request.query_params.get('lat')
         lon = request.query_params.get('lon')
         radius = request.query_params.get('radius')
@@ -60,7 +81,7 @@ class BreakdownViewSet(viewsets.ModelViewSet):
     def accept(self, request, pk=None):
         breakdown = self.get_object()
         
-        if getattr(request.user, 'role', '') != 'MECANICIEN' and not request.user.is_staff:
+        if getattr(request.user, 'role', '').upper() not in ['MECANICIEN', 'MECHANIC'] and not request.user.is_staff:
             return Response(
                 {"error": "Seuls les mécaniciens peuvent accepter des pannes."},
                 status=status.HTTP_403_FORBIDDEN
@@ -79,6 +100,26 @@ class BreakdownViewSet(viewsets.ModelViewSet):
 
         serializer = self.get_serializer(breakdown)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['patch', 'post', 'put'], url_path='statut')
+    def statut(self, request, pk=None):
+        """
+        Endpoint supportant /api/demandes/{id}/statut/ avec { statut: 'ACCEPTEE' }
+        """
+        statut_param = request.data.get('statut') or request.data.get('status')
+        if statut_param in ['ACCEPTEE', 'ACCEPTED']:
+            return self.accept(request, pk)
+        elif statut_param in ['EN_ROUTE', 'IN_PROGRESS']:
+            return self.in_progress(request, pk)
+        elif statut_param in ['TERMINEE', 'COMPLETED']:
+            return self.complete(request, pk)
+        elif statut_param in ['ANNULEE', 'CANCELLED']:
+            return self.cancel(request, pk)
+
+        return Response(
+            {"error": f"Statut non reconnu : {statut_param}"},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     @action(detail=True, methods=['patch', 'post'], url_path='in-progress')
     def in_progress(self, request, pk=None):

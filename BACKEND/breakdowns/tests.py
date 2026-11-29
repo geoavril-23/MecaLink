@@ -7,6 +7,50 @@ from vehicles.models import Vehicle
 from .models import Breakdown
 from .utils import haversine_distance
 
+class BreakdownHistoryTests(TestCase):
+    def setUp(self):
+        self.driver = User.objects.create_user(
+            username="driver_history", password="Password123",
+            telephone="+2250100000011", role="USAGER"
+        )
+        self.other_driver = User.objects.create_user(
+            username="other_history", password="Password123",
+            telephone="+2250100000012", role="USAGER"
+        )
+        self.mechanic = User.objects.create_user(
+            username="mechanic_history", password="Password123",
+            telephone="+2250700000013", role="MECANICIEN"
+        )
+
+    def _breakdown(self, client, status_value, mechanic=None):
+        return Breakdown.objects.create(
+            client=client, mechanic=mechanic, status=status_value,
+            latitude=5.34, longitude=-4.03, description=status_value
+        )
+
+    def _history_ids(self, user):
+        api = APIClient()
+        api.force_authenticate(user=user)
+        response = api.get(reverse('breakdown-history'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return [item['id'] for item in response.data]
+
+    def test_history_returns_only_accepted_and_completed_newest_first(self):
+        accepted = self._breakdown(self.driver, 'ACCEPTED', self.mechanic)
+        completed = self._breakdown(self.driver, 'COMPLETED', self.mechanic)
+        for excluded in ['PENDING', 'IN_PROGRESS', 'CANCELLED']:
+            self._breakdown(self.driver, excluded)
+        self._breakdown(self.other_driver, 'COMPLETED')
+
+        self.assertEqual(self._history_ids(self.driver), [completed.id, accepted.id])
+
+    def test_history_for_mechanic_only_lists_own_missions(self):
+        mine = self._breakdown(self.driver, 'COMPLETED', self.mechanic)
+        self._breakdown(self.other_driver, 'COMPLETED')
+
+        self.assertEqual(self._history_ids(self.mechanic), [mine.id])
+
+
 class BreakdownAPITests(TestCase):
     def setUp(self):
         self.client_user = User.objects.create_user(

@@ -1,24 +1,42 @@
+from django.db.models import Q
+from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from .models import Payment
 from .serializers import PaymentSerializer
-from .paygate import initiate_paygate_payment
+from .paygate import initiate_paygate_payment, verify_paygate_payment
 
-class PaymentViewSet(viewsets.ModelViewSet):
+class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Lecture seule : un paiement est créé avec la panne et n'évolue que par les actions ci-dessous.
+    """
     serializer_class = PaymentSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_staff or getattr(user, 'role', '') == 'MECANICIEN':
+        if user.is_staff:
             return Payment.objects.all()
-        return Payment.objects.filter(user=user)
+        # Le client voit ses paiements, le mécanicien ceux de ses propres interventions
+        return Payment.objects.filter(Q(user=user) | Q(breakdown__mechanic=user))
 
     @action(detail=True, methods=['post'], url_path='initiate')
     def initiate(self, request, pk=None):
         payment = self.get_object()
+
+        if request.user != payment.user and not request.user.is_staff:
+            return Response(
+                {"error": "Seul le client concerné peut lancer ce paiement."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if payment.status != 'PENDING':
+            return Response(
+                {"error": "Ce paiement a déjà été effectué ou clôturé."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         phone_number = request.data.get('phone_number')
         network = request.data.get('network')
@@ -100,37 +118,47 @@ class PaymentViewSet(viewsets.ModelViewSet):
 @permission_classes([AllowAny])
 def paygate_webhook(request):
     """
-    Webhook appelé de manière asynchrone par PayGate Global lors de la confirmation d'un paiement.
-    Payload: { "tx_reference": "...", "status": 0, "identifier": "..." }
+    Notification envoyée par PayGate Global après un paiement.
+    L'adresse est publique : son contenu n'est jamais cru. Il sert seulement à savoir
+    quel paiement revérifier auprès de PayGate.
     """
-    data = request.data
-    identifier = data.get('identifier')
-    tx_ref = data.get('tx_reference')
-    paygate_status = data.get('status')
-
+    identifier = str(request.data.get('identifier') or '').strip()
     if not identifier:
         return Response({"error": "Paramètre 'identifier' manquant."}, status=status.HTTP_400_BAD_REQUEST)
 
-    try:
-        payment = Payment.objects.get(id=identifier)
-    except Payment.DoesNotExist:
-        return Response({"error": f"Paiement #{identifier} introuvable."}, status=status.HTTP_404_NOT_FOUND)
+    payment = Payment.objects.filter(id=int(identifier)).first() if identifier.isdecimal() else None
+    if payment is None:
+        return Response({"error": "Paiement introuvable."}, status=status.HTTP_404_NOT_FOUND)
 
-    # Si status PayGate == 0 (Succès)
-    if str(paygate_status) == '0' or paygate_status == 0:
-        payment.status = 'HELD_IN_ESCROW'
-        if tx_ref:
-            payment.paygate_tx_reference = tx_ref
-            payment.transaction_reference = tx_ref
-        payment.save()
-        return Response({
-            "message": "Webhook PayGate traité avec succès. Paiement sous séquestre.",
-            "payment_id": payment.id,
-            "status": payment.status
-        }, status=status.HTTP_200_OK)
+    def answer(message):
+        return Response({"message": message, "payment_id": payment.id, "status": payment.status})
 
-    return Response({
-        "message": f"Webhook reçu avec statut PayGate {paygate_status}.",
-        "payment_id": payment.id,
-        "status": payment.status
-    }, status=status.HTTP_200_OK)
+    if payment.status != 'PENDING':
+        return answer("Paiement déjà traité.")
+
+    if not payment.paygate_tx_reference:
+        return Response(
+            {"error": "Aucune demande de paiement n'a été envoyée pour ce paiement."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    confirmation = verify_paygate_payment(payment)
+    if confirmation is None:
+        # Code d'erreur pour que la notification puisse être renvoyée plus tard
+        return Response(
+            {"error": "Vérification auprès de PayGate impossible pour le moment."},
+            status=status.HTTP_502_BAD_GATEWAY
+        )
+    if not confirmation:
+        return answer("PayGate n'a pas confirmé ce paiement.")
+
+    # Mise à jour conditionnelle : deux notifications simultanées ne s'écrasent pas
+    Payment.objects.filter(pk=payment.pk, status='PENDING').update(
+        status='HELD_IN_ESCROW',
+        transaction_reference=str(
+            confirmation.get('payment_reference') or payment.paygate_tx_reference
+        )[:100],
+        updated_at=timezone.now()
+    )
+    payment.refresh_from_db()
+    return answer("Paiement confirmé par PayGate et placé sous séquestre.")

@@ -53,3 +53,6 @@ Thumbs.db
 *.key
 *.p12
 *.pfx
+
+# Modèle sans valeurs, à conserver dans le dépôt
+!.env.example

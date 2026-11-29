@@ -23,11 +23,7 @@ class Breakdown(models.Model):
         blank=True,
         related_name='mechanic_breakdowns'
     )
-    vehicle = models.ForeignKey(
-        Vehicle,
-        on_delete=models.CASCADE,
-        related_name='breakdowns'
-    )
+    registration_number = models.CharField(max_length=50, default='', blank=True, verbose_name="Immatriculation")
     latitude = models.FloatField()
     longitude = models.FloatField()
     description = models.TextField(help_text="Décrivez le problème mécanique")

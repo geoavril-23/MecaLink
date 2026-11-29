@@ -15,12 +15,24 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Les secrets sont lus dans BACKEND/.env (jamais envoyé sur Git) : voir .env.example
+import os
+
+env_file = BASE_DIR / '.env'
+if env_file.exists():
+    with open(env_file, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith('#') and '=' in line:
+                key, value = line.split('=', 1)
+                os.environ.setdefault(key.strip(), value.strip())
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-o&vohc4f)#_qee8k=(4jv_3&*el$0es++4fjl^s7sh_&m)g6l9'
+SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -101,7 +113,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': 'mecalink_db',      # Le nom de votre base de données PostgreSQL
         'USER': 'postgres',         # Votre nom d'utilisateur
-        'PASSWORD': '3432',       # Votre mot de passe
+        'PASSWORD': os.getenv('DB_PASSWORD', ''),
         'HOST': 'localhost',        # Ou '127.0.0.1'
         'PORT': '5432',             # Port par défaut de PostgreSQL
     }
@@ -161,21 +173,28 @@ REST_FRAMEWORK = {
     )
 }
 
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': False,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+    'AUTH_TOKEN_CLASSES': ('rest_framework_simplejwt.tokens.AccessToken',),
+}
+
 # PayGate Global Integration Configuration
-import os
-
-env_file = BASE_DIR / '.env'
-if env_file.exists():
-    with open(env_file, 'r', encoding='utf-8') as f:
-        for line in f:
-            line = line.strip()
-            if line and not line.startswith('#') and '=' in line:
-                key, value = line.split('=', 1)
-                os.environ.setdefault(key.strip(), value.strip())
-
-PAYGATE_API_KEY = os.getenv('PAYGATE_API_KEY', '49afe855-dcff-4cbb-8026-9e8b9eb9627a')
+PAYGATE_API_KEY = os.getenv('PAYGATE_API_KEY', '')
 PAYGATE_CALLBACK_URL = os.getenv('PAYGATE_CALLBACK_URL', 'https://jailhouse-jeeringl.ngrok-free.app/api/payments/paygate-webhook/')
 PAYGATE_LIVE_MODE = os.getenv('PAYGATE_LIVE_MODE', 'True').lower() in ('true', '1', 't')
 
 PAYGATE_INITIATE_URL = "https://paygateglobal.com/api/v1/pay"
-PAYGATE_VERIFY_URL = "https://paygateglobal.com/api/v1/status"
+PAYGATE_VERIFY_URL = "https://paygateglobal.com/api/v1/status"
+
+# Google OAuth Configuration
+GOOGLE_CLIENT_ID = os.getenv(
+    'GOOGLE_CLIENT_ID',
+    '43440161220-m3qrupid8146talhlt8p4gljq4s9h2of.apps.googleusercontent.com',
+)
+
