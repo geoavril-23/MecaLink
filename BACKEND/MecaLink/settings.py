@@ -195,6 +195,6 @@ PAYGATE_VERIFY_URL = "https://paygateglobal.com/api/v1/status"
 # Google OAuth Configuration
 GOOGLE_CLIENT_ID = os.getenv(
     'GOOGLE_CLIENT_ID',
-    '43440161220-m3qrupid8146talhlt8p4gljq4s9h2of.apps.googleusercontent.com',
+    '469770867981-hacskf0v15idv6lf5ibfe4go7h30avl4.apps.googleusercontent.com',
 )
 

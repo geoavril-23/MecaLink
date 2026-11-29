@@ -10,7 +10,7 @@ import { AuthProvider } from "./context/AuthContext.tsx";
 
 const googleClientId =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-  "43440161220-m3qrupid8146talhlt8p4gljq4s9h2of.apps.googleusercontent.com";
+  "469770867981-hacskf0v15idv6lf5ibfe4go7h30avl4.apps.googleusercontent.com";
 
 createRoot(document.getElementById("root")!).render(
   <GoogleOAuthProvider clientId={googleClientId}>
