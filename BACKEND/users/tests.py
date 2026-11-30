@@ -24,7 +24,7 @@ class UserAuthenticationTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertTrue(User.objects.filter(username="client1").exists())
 
-    def test_register_mechanic_success(self):
+    def test_public_registration_cannot_create_a_mechanic(self):
         data = {
             "username": "meca1",
             "email": "meca1@example.com",
@@ -42,8 +42,8 @@ class UserAuthenticationTests(TestCase):
         response = self.client.post(self.register_url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         user = User.objects.get(username="meca1")
-        self.assertEqual(user.role, "MECANICIEN")
-        self.assertTrue(MechanicProfile.objects.filter(user=user).exists())
+        self.assertEqual(user.role, "USAGER")
+        self.assertFalse(MechanicProfile.objects.filter(user=user).exists())
 
     def test_login_success(self):
         User.objects.create_user(

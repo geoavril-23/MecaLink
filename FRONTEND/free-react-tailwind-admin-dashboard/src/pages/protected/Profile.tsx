@@ -211,8 +211,9 @@ const Profile: React.FC = () => {
         .slice(0, 2)
     : (user.username || 'U')[0].toUpperCase();
 
-  const roleLabel =
-    isMechanic ? 'Mécanicien Partenaire' : 'Usager / Conducteur';
+  const roleLabel = user.is_staff
+    ? 'Administrateur'
+    : isMechanic ? 'Mécanicien Partenaire' : 'Usager / Conducteur';
   const roleColor = isMechanic
     ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800'
     : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
@@ -597,7 +598,17 @@ const Profile: React.FC = () => {
           Navigation rapide
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          {isMechanic ? (
+          {user.is_staff ? (
+            <QuickLink
+              to="/app/admin"
+              icon={
+                <LuLayoutDashboard aria-hidden="true" className="w-5 h-5 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform duration-200" />
+              }
+              iconBg="bg-indigo-50 dark:bg-indigo-950/50 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/60"
+              label="Administration"
+              desc="Gérer la plateforme"
+            />
+          ) : isMechanic ? (
             <>
               <QuickLink
                 to="/app/mechanic-dashboard"

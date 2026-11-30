@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LuClipboardList, LuHouse, LuMapPin, LuMegaphone, LuTriangleAlert, LuUser, LuZap } from "react-icons/lu";
+import { LuClipboardList, LuHouse, LuShieldCheck, LuMapPin, LuMegaphone, LuTriangleAlert, LuUser, LuZap } from "react-icons/lu";
 import type { SearchablePage } from "../utils/navSearch";
 
 export interface NavItem extends SearchablePage {
@@ -77,7 +77,28 @@ const driverNavItems: NavItem[] = [
   },
 ];
 
+// ── NAVIGATION ADMINISTRATEUR ──
+const adminNavItems: NavItem[] = [
+  {
+    name: "Administration",
+    path: "/app/admin",
+    keywords: "accueil administrateur gestion utilisateurs mécaniciens pannes paiements",
+    icon: <LuShieldCheck aria-hidden="true" className={icon} />,
+  },
+  {
+    name: "Mon Profil",
+    path: "/app/profile",
+    keywords: "compte photo téléphone email déconnexion",
+    icon: <LuUser aria-hidden="true" className={icon} />,
+  },
+];
+
+export const isAdminRole = (role?: string) => (role || "").toUpperCase() === "ADMINISTRATEUR";
+
 export const isMechanicRole = (role?: string) =>
   ["MECANICIEN", "MECHANIC"].includes((role || "").toUpperCase());
 
-export const getNavItems = (role?: string) => (isMechanicRole(role) ? mechanicNavItems : driverNavItems);
+export const getNavItems = (role?: string) => {
+  if (isAdminRole(role)) return adminNavItems;
+  return isMechanicRole(role) ? mechanicNavItems : driverNavItems;
+};

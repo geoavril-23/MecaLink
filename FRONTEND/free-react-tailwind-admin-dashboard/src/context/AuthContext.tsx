@@ -6,6 +6,7 @@ export interface User {
   email: string;
   username: string;
   role: string;
+  is_staff?: boolean;
   full_name: string;
   telephone?: string;
   first_name?: string;

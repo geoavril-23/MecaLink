@@ -62,7 +62,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                     "last_name": user.last_name,
                     "full_name": f"{user.first_name} {user.last_name}".strip() or user.username,
                     "telephone": user.telephone,
-                    "role": getattr(user, 'role', 'USAGER')
+                    "role": getattr(user, 'role', 'USAGER'),
+                    "is_staff": user.is_staff
                 }
             }
             return data
@@ -76,8 +77,8 @@ class UserProfileSerializer(serializers.ModelSerializer):
     """
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'telephone', 'role']
-        read_only_fields = ['id', 'username', 'role']
+        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'telephone', 'role', 'is_staff']
+        read_only_fields = ['id', 'username', 'role', 'is_staff']
 
     def validate_telephone(self, value):
         user = self.instance
@@ -119,15 +120,14 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             )
         ]
     )
-    
-    mechanic_profile = MechanicProfileSerializer(required=False)
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'telephone', 'role', 'password', 'first_name', 'last_name', 'mechanic_profile']
+        fields = ['id', 'username', 'email', 'telephone', 'role', 'password', 'first_name', 'last_name']
+        # L'inscription publique crée toujours un usager : le rôle n'est pas choisi par le demandeur
+        read_only_fields = ['role']
 
     def create(self, validated_data):
-        profile_data = validated_data.pop('mechanic_profile', None)
         full_name = self.initial_data.get('full_name', '').strip()
         first_name = validated_data.get('first_name', '')
         last_name = validated_data.get('last_name', '')
@@ -141,14 +141,11 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             username=validated_data['username'],
             email=validated_data.get('email', ''),
             telephone=validated_data.get('telephone', None),
-            role=validated_data.get('role', User.ROLE_CHOICES[0][0]),
+            role='USAGER',
             first_name=first_name,
             last_name=last_name,
             password=validated_data['password']
         )
-
-        if user.role in ['MECANICIEN', 'MECHANIC'] and profile_data:
-            MechanicProfile.objects.create(user=user, **profile_data)
 
         return user
 

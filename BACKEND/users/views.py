@@ -132,7 +132,8 @@ class GoogleAuthView(APIView):
                     'last_name': user.last_name,
                     'full_name': f"{user.first_name} {user.last_name}".strip() or user.username,
                     'telephone': user.telephone,
-                    'role': getattr(user, 'role', 'USAGER')
+                    'role': getattr(user, 'role', 'USAGER'),
+                    'is_staff': user.is_staff
                 }
             }, status=status.HTTP_200_OK)
 

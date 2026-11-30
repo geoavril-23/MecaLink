@@ -21,13 +21,9 @@ const Login: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-        const userData = await loginWithGoogle(credentialResponse.credential);
-        const role = (userData?.role || '').toUpperCase();
-        if (role === 'MECANICIEN' || role === 'MECHANIC') {
-          navigate('/app/mechanic-dashboard');
-        } else {
-          navigate('/app/driver-dashboard');
-        }
+        await loginWithGoogle(credentialResponse.credential);
+        // « /app » redirige vers l'accueil adapté au compte
+        navigate('/app');
       } catch (err: any) {
         setError(
           err.response?.data?.error ||
@@ -45,14 +41,8 @@ const Login: React.FC = () => {
     setError(null);
 
     try {
-      const result = await login({ username: identifier, password });
-      // Redirection basée sur le rôle retourné par le backend
-      const role = (result as any)?.role?.toUpperCase?.() || '';
-      if (role === 'MECANICIEN' || role === 'MECHANIC') {
-        navigate('/app/mechanic-dashboard');
-      } else {
-        navigate('/app');
-      }
+      await login({ username: identifier, password });
+      navigate('/app');
     } catch (err: any) {
       // Sans réponse exploitable, le problème vient du serveur et non des identifiants
       setError(

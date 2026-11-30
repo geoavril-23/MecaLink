@@ -1,5 +1,5 @@
 from django.db.models import Q
-from rest_framework import viewsets, status
+from rest_framework import mixins, viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -7,16 +7,24 @@ from .models import Breakdown
 from .serializers import BreakdownSerializer
 from .utils import haversine_distance
 
-class BreakdownViewSet(viewsets.ModelViewSet):
+class BreakdownViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
+                       mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """
+    Pas de modification ni de suppression directe : une panne n'évolue que par ses actions
+    (accepter, démarrer, terminer, annuler).
+    """
     serializer_class = BreakdownSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        # Si c'est un mécanicien ou admin, on montre toutes les pannes
-        # Sinon, on filtre pour ne montrer que les pannes du client connecté
-        if user.is_staff or getattr(user, 'role', '').upper() in ['MECANICIEN', 'MECHANIC']:
+        if user.is_staff:
             return Breakdown.objects.all()
+        if getattr(user, 'role', '').upper() in ['MECANICIEN', 'MECHANIC']:
+            # Pour accepter, la panne doit rester trouvable : l'action explique si elle est déjà prise
+            if self.action in ['accept', 'statut']:
+                return Breakdown.objects.all()
+            return Breakdown.objects.filter(Q(status='PENDING') | Q(mechanic=user) | Q(client=user))
         return Breakdown.objects.filter(client=user)
 
     def perform_create(self, serializer):

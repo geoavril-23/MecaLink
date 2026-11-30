@@ -37,10 +37,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
         const normalizedAllowed = allowedRoles.map((r) => r.toUpperCase());
 
         if (!normalizedAllowed.includes(userRole)) {
-            const defaultPath =
-                userRole === 'MECANICIEN' || userRole === 'MECHANIC'
-                    ? '/app/mechanic-dashboard'
-                    : '/app/driver-dashboard';
+            // « /app » choisit l'accueil adapté au compte (évite une redirection en boucle)
+            const defaultPath = '/app';
             return <Navigate to={defaultPath} replace />;
         }
     }

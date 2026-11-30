@@ -4,6 +4,8 @@ import PublicLayout from '../layouts/PublicLayout';
 import DashboardLayout from '../layouts/DashboardLayout';
 import ProtectedRoute from './ProtectedRoute';
 import GuestRoute from './GuestRoute';
+import AdminRoute from './AdminRoute';
+import AdminHome from '../pages/admin/AdminHome';
 import { useAuth } from '../context/AuthContext';
 
 // Pages publiques
@@ -27,6 +29,9 @@ import NotFound from '../pages/OtherPage/NotFound';
 const RoleBasedRedirect: React.FC = () => {
     const { user } = useAuth();
     const role = (user?.role || '').toUpperCase();
+    if (user?.is_staff) {
+        return <Navigate to="/app/admin" replace />;
+    }
     if (role === 'MECANICIEN' || role === 'MECHANIC') {
         return <Navigate to="/app/mechanic-dashboard" replace />;
     }
@@ -52,6 +57,11 @@ const AppRoutes: React.FC = () => {
                 <Route path="/app" element={<DashboardLayout />}>
                     {/* Redirection intelligente selon le rôle */}
                     <Route index element={<RoleBasedRedirect />} />
+
+                    {/* Administration (droits vérifiés aussi par le serveur) */}
+                    <Route element={<AdminRoute />}>
+                        <Route path="admin" element={<AdminHome />} />
+                    </Route>
 
                     {/* Routes Conducteur / Usager */}
                     <Route element={<ProtectedRoute allowedRoles={['driver', 'USAGER', 'CLIENT']} />}>

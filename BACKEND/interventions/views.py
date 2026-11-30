@@ -7,14 +7,17 @@ from breakdowns.models import Breakdown
 from .models import Intervention
 from .serializers import InterventionSerializer
 
-class InterventionViewSet(viewsets.ModelViewSet):
+class InterventionViewSet(viewsets.ReadOnlyModelViewSet):
+    # Lecture seule : une intervention n'évolue que par les actions « start » et « complete »
     serializer_class = InterventionSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_staff or getattr(user, 'role', '') == 'MECANICIEN':
+        if user.is_staff:
             return Intervention.objects.all()
+        if getattr(user, 'role', '') == 'MECANICIEN':
+            return Intervention.objects.filter(mechanic=user)
         return Intervention.objects.filter(breakdown__client=user)
 
     @action(detail=False, methods=['post'], url_path='start')
@@ -39,6 +42,12 @@ class InterventionViewSet(viewsets.ModelViewSet):
             return Response(
                 {"error": f"Panne #{breakdown_id} introuvable."},
                 status=status.HTTP_404_NOT_FOUND
+            )
+
+        if breakdown.mechanic and breakdown.mechanic != user and not user.is_staff:
+            return Response(
+                {"error": "Cette panne est prise en charge par un autre mécanicien."},
+                status=status.HTTP_403_FORBIDDEN
             )
 
         if hasattr(breakdown, 'intervention'):

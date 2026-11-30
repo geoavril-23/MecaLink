@@ -34,7 +34,7 @@ const DashboardContent: React.FC = () => {
                 <main className="p-4 mx-auto max-w-screen-2xl md:p-6 2xl:p-10">
                     {/* Placé dans le layout : le partage continue d'une page à l'autre */}
                     {user && isMechanic && <LocationSharing key={user.id} userId={user.id} />}
-                    {user && !isMechanic && <PaymentReminder userId={user.id} />}
+                    {user && !isMechanic && !user.is_staff && <PaymentReminder userId={user.id} />}
                     <Outlet />
                 </main>
             </div>

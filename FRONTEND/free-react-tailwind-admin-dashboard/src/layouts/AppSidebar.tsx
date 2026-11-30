@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
 import PageSearch from "../components/header/PageSearch";
-import { getNavItems, isMechanicRole } from "./navigation";
+import { getNavItems, isAdminRole, isMechanicRole } from "./navigation";
 import { searchPages } from "../utils/navSearch";
 
 const AppSidebar: React.FC = () => {
@@ -19,7 +19,10 @@ const AppSidebar: React.FC = () => {
 
   const isMechanic = isMechanicRole(user?.role);
   const navItems = searchPages(getNavItems(user?.role), searchQuery);
-  const homeRoute = isMechanic ? "/app/mechanic-dashboard" : "/app/driver-dashboard";
+  const isAdmin = isAdminRole(user?.role);
+  const homeRoute = isAdmin ? "/app/admin" : isMechanic ? "/app/mechanic-dashboard" : "/app/driver-dashboard";
+  const spaceName = isAdmin ? "ADMINISTRATION" : isMechanic ? "PRO PARTENAIRE" : "ESPACE USAGER";
+  const menuTitle = isAdmin ? "Gestion" : isMechanic ? "Navigation Pro" : "Mon Espace";
 
   const isActive = useCallback(
     (path: string) => {
@@ -62,7 +65,7 @@ const AppSidebar: React.FC = () => {
                 Meca<span className="text-indigo-400">Link</span>
               </span>
               <span className="block text-[10px] uppercase font-bold tracking-widest text-slate-400">
-                {isMechanic ? "PRO PARTENAIRE" : "ESPACE USAGER"}
+                {spaceName}
               </span>
             </div>
           )}
@@ -83,7 +86,7 @@ const AppSidebar: React.FC = () => {
               }`}
             >
               {isExpanded || isHovered || isMobileOpen
-                ? isMechanic ? "Navigation Pro" : "Mon Espace"
+                ? menuTitle
                 : "•••"}
             </h2>
 

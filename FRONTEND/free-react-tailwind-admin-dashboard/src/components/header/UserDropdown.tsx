@@ -59,7 +59,9 @@ export default function UserDropdown() {
             {user?.full_name || user?.username || "Utilisateur"}
           </span>
           <span className="text-[11px] text-gray-400 dark:text-gray-500 leading-tight capitalize">
-            {user?.role === "MECANICIEN" || user?.role === "MECHANIC"
+            {user?.is_staff
+              ? "Administrateur"
+              : user?.role === "MECANICIEN" || user?.role === "MECHANIC"
               ? "Mécanicien Pro"
               : "Conducteur"}
           </span>
