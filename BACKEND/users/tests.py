@@ -61,6 +61,18 @@ class UserAuthenticationTests(TestCase):
         self.assertIn("refresh", response.data)
 
 
+class SessionDurationTests(TestCase):
+    def test_session_lasts_ninety_days_and_is_renewed_on_use(self):
+        from django.conf import settings
+        self.assertEqual(settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'].days, 90)
+        User.objects.create_user(username="long", password="Password123", telephone="+22893000001")
+        api = APIClient()
+        tokens = api.post(reverse('token_obtain_pair'), {"username": "long", "password": "Password123"}, format='json').data
+        refreshed = api.post(reverse('token_refresh'), {"refresh": tokens['refresh']}, format='json')
+        self.assertEqual(refreshed.status_code, status.HTTP_200_OK)
+        self.assertIn('refresh', refreshed.data)
+
+
 class MechanicDirectoryTests(TestCase):
     def setUp(self):
         self.driver = User.objects.create_user(

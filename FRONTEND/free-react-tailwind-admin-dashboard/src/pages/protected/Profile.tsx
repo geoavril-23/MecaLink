@@ -245,9 +245,9 @@ const Profile: React.FC = () => {
           </div>
 
           {/* Infos principales */}
-          <div className="flex-1 text-center sm:text-left">
+          <div className="w-full min-w-0 flex-1 text-center sm:w-auto sm:text-left [overflow-wrap:anywhere]">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mb-1">
-              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
                 {user.full_name || user.username}
               </h1>
               <span
@@ -657,7 +657,7 @@ const Profile: React.FC = () => {
 
 // ── Sous-composant champ d'info ──
 const InfoField: React.FC<{ label: string; value: React.ReactNode }> =({ label, value }) => (
-  <div className="bg-slate-50 dark:bg-slate-700/40 px-4 py-3 rounded-xl border border-slate-100 dark:border-slate-700">
+  <div className="min-w-0 [overflow-wrap:anywhere] bg-slate-50 dark:bg-slate-700/40 px-4 py-3 rounded-xl border border-slate-100 dark:border-slate-700">
     <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
       {label}
     </span>

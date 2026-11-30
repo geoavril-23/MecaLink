@@ -43,7 +43,7 @@ const DashboardDriver: React.FC = () => {
   }, []);
 
   return (
-    <div className="p-6 min-h-screen space-y-6">
+    <div className="min-h-screen space-y-6 sm:p-4 lg:p-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Tableau de bord</h1>
         <Link
@@ -63,7 +63,7 @@ const DashboardDriver: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-28 bg-slate-200 dark:bg-slate-700 rounded-2xl animate-pulse" />
           ))}
@@ -73,7 +73,7 @@ const DashboardDriver: React.FC = () => {
           Aucune demande de dépannage en cours.
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
           {driverBreakdowns.map((b, index) => {
             const statusInfo = STATUS_LABELS[b.status] || {
               label: b.status,

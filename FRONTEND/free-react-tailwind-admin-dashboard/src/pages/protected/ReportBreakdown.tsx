@@ -48,7 +48,7 @@ export default function ReportBreakdown() {
   };
 
   return (
-    <div className="max-w-xl mx-auto p-6 bg-white dark:bg-boxdark rounded-2xl border border-stroke dark:border-strokedark shadow-sm text-slate-900 dark:text-white">
+    <div className="max-w-xl mx-auto p-4 sm:p-6 bg-white dark:bg-boxdark rounded-2xl border border-stroke dark:border-strokedark shadow-sm text-slate-900 dark:text-white">
       <h1 className="text-xl font-bold mb-5 text-slate-900 dark:text-white">Signaler une panne</h1>
       {message && (
         <p className="mb-4 text-sm p-3 bg-gray-100 dark:bg-meta-4 text-slate-800 dark:text-slate-100 rounded-xl">

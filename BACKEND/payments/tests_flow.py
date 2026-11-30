@@ -38,41 +38,62 @@ class PayThenRateFlowTests(TestCase):
             {"phone_number": "90000000", "network": "TMONEY"}, format='json'
         )
 
-    def test_driver_pays_confirms_then_rates(self):
+    def _complete(self):
+        self.breakdown.status = 'COMPLETED'
+        self.breakdown.save()
+
+    def _webhook(self):
+        return APIClient().post(reverse('paygate-webhook'), {"identifier": str(self.payment.id)}, format='json')
+
+    def test_driver_pays_after_the_job_then_rates(self):
+        self._complete()
         item = self._history_item(self.driver)
         self.assertEqual(item['payment'], {
             "id": self.payment.id, "status": "PENDING", "total_amount": 3000, "requested": False
         })
-        self.assertIsNone(item['rating'])
-
         self.assertEqual(self._initiate(self.driver).status_code, status.HTTP_200_OK)
         self.assertTrue(self._history_item(self.driver)['payment']['requested'])
 
-        APIClient().post(reverse('paygate-webhook'), {
-            "identifier": str(self.payment.id), "status": 0, "tx_reference": "TEST"
-        }, format='json')
-        self.breakdown.status = 'COMPLETED'
-        self.breakdown.save()
         driver = self._api(self.driver)
         rating = {"breakdown": self.breakdown.id, "rating": 4, "comment": "Bien"}
-
-        # Pas d'avis tant que le client n'a pas confirmé le travail
         self.assertEqual(driver.post(reverse('evaluation-list'), rating, format='json').status_code, 400)
-        response = driver.post(reverse('payment-confirm-release', args=[self.payment.id]))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Le paiement confirmé clôt l'affaire : aucune autre confirmation demandée
+        self._webhook()
+        self.assertEqual(self._history_item(self.driver)['payment']['status'], 'RELEASED')
         response = driver.post(reverse('evaluation-list'), rating, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self._history_item(self.driver)['rating'], 4)
+        self.assertEqual(driver.get(reverse('mechanic_directory')).data[0]['rating'], 4.0)
 
-        item = self._history_item(self.driver)
-        self.assertEqual(item['payment']['status'], 'RELEASED')
-        self.assertEqual(item['rating'], 4)
-        directory = driver.get(reverse('mechanic_directory')).data
-        self.assertEqual(directory[0]['rating'], 4.0)
+    def test_cannot_pay_before_the_job_is_finished(self):
+        response = self._initiate(self.driver)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.payment.refresh_from_db()
+        self.assertFalse(self.payment.paygate_tx_reference)
+
+    def test_driver_can_check_the_payment_without_waiting_for_paygate_to_call(self):
+        self._complete()
+        url = reverse('payment-check', args=[self.payment.id])
+        driver = self._api(self.driver)
+        # Rien n'a été demandé : rien à vérifier
+        self.assertEqual(driver.post(url).data['status'], 'PENDING')
+        self._initiate(self.driver)
+        self.assertEqual(self._api(self.mechanic).post(url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(driver.post(url).data['status'], 'RELEASED')
+
+    def test_mechanic_loses_client_contacts_once_the_job_is_over(self):
+        self.assertEqual(self._history_item(self.mechanic)['client_phone'], "+22891000001")
+        self._complete()
+        item = self._history_item(self.mechanic)
+        self.assertEqual((item['client_phone'], item['client_email']), (None, None))
+        self.assertEqual(self._history_item(self.driver)['client_phone'], "+22891000001")
 
     def test_payment_details_are_hidden_from_the_mechanic(self):
         self.assertIsNone(self._history_item(self.mechanic)['payment'])
 
     def test_only_the_client_can_initiate_the_payment(self):
+        self._complete()
         self.assertEqual(self._initiate(self.mechanic).status_code, status.HTTP_403_FORBIDDEN)
 
     def test_cannot_charge_an_already_paid_breakdown(self):

@@ -59,11 +59,18 @@ class WebhookTests(PaymentSecurityBase):
         self.call(status=0)
         self.assertEqual(self.payment.status, 'PENDING')
 
-    def test_confirmed_by_paygate_holds_the_money_even_without_status_field(self, post):
+    def test_confirmed_by_paygate_settles_the_finished_job_even_without_status_field(self, post):
         post.return_value = paygate_answers(tx_reference="REAL-REF", status=0, payment_reference="OP-1")
         self.assertEqual(self.call().status_code, status.HTTP_200_OK)
-        self.assertEqual(self.payment.status, 'HELD_IN_ESCROW')
+        self.assertEqual(self.payment.status, 'RELEASED')
         self.assertEqual(self.payment.transaction_reference, "OP-1")
+
+    def test_money_for_an_unfinished_job_is_held(self, post):
+        self.breakdown.status = 'ACCEPTED'
+        self.breakdown.save()
+        post.return_value = paygate_answers(tx_reference="REAL-REF", status=0)
+        self.call()
+        self.assertEqual(self.payment.status, 'HELD_IN_ESCROW')
 
     def test_only_the_stored_reference_is_checked(self, post):
         post.return_value = paygate_answers(status=2)

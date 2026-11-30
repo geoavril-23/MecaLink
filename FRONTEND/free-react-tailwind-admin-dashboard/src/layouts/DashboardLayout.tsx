@@ -5,6 +5,7 @@ import AppSidebar from './AppSidebar';
 import AppHeader from './AppHeader';
 import Backdrop from './Backdrop';
 import LocationSharing from '../components/common/LocationSharing';
+import PaymentReminder from '../components/common/PaymentReminder';
 import { useAuth } from '../context/AuthContext';
 
 // ─────────────────────────────────────────────
@@ -25,7 +26,7 @@ const DashboardContent: React.FC = () => {
 
             {/* Main area */}
             <div
-                className={`flex-1 transition-all duration-300 ease-in-out ${
+                className={`min-w-0 flex-1 transition-all duration-300 ease-in-out ${
                     isExpanded || isHovered ? 'lg:ml-[290px]' : 'lg:ml-[90px]'
                 } ${isMobileOpen ? 'ml-0' : ''}`}
             >
@@ -33,6 +34,7 @@ const DashboardContent: React.FC = () => {
                 <main className="p-4 mx-auto max-w-screen-2xl md:p-6 2xl:p-10">
                     {/* Placé dans le layout : le partage continue d'une page à l'autre */}
                     {user && isMechanic && <LocationSharing key={user.id} userId={user.id} />}
+                    {user && !isMechanic && <PaymentReminder userId={user.id} />}
                     <Outlet />
                 </main>
             </div>

@@ -2,7 +2,7 @@ import { LuChevronDown, LuLogOut, LuUser } from "react-icons/lu";
 import { useState } from "react";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { Dropdown } from "../ui/dropdown/Dropdown";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 export default function UserDropdown() {
@@ -105,7 +105,7 @@ export default function UserDropdown() {
           <li>
             <DropdownItem
               onItemClick={closeDropdown}
-              tag={Link}
+              tag="a"
               to="/app/profile"
               className="flex items-center gap-3 px-3 py-2.5 font-medium text-gray-700 rounded-xl group text-sm hover:bg-indigo-50 hover:text-indigo-700 dark:text-gray-300 dark:hover:bg-indigo-950/30 dark:hover:text-indigo-300 transition-colors"
             >

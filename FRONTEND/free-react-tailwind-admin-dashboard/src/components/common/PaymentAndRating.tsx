@@ -21,8 +21,13 @@ interface Props {
 
 const primary = 'flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50';
 const secondary = 'flex items-center gap-2 text-sm font-semibold text-indigo-600 disabled:opacity-50 dark:text-indigo-400';
-const field = 'rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white';
+const field = 'w-full sm:w-auto rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white';
 const note = 'text-sm text-gray-600 dark:text-gray-300';
+
+const NETWORKS = [
+  { value: 'FLOOZ', label: 'Flooz (Moov Money)' },
+  { value: 'TMONEY', label: 'Mixx by Yas (T-Money)' },
+];
 
 const Stars: React.FC<{ value: number; onSelect?: (n: number) => void }> = ({ value, onSelect }) => (
   <div className="flex gap-1" role={onSelect ? undefined : 'img'} aria-label={onSelect ? undefined : `${value} sur 5`}>
@@ -39,9 +44,9 @@ const Stars: React.FC<{ value: number; onSelect?: (n: number) => void }> = ({ va
   </div>
 );
 
-/** Parcours du client : payer, confirmer que la panne est réparée, puis donner son avis. */
+/** Parcours du client une fois l'intervention terminée : payer, puis donner son avis. */
 const PaymentAndRating: React.FC<Props> = ({ breakdownId, breakdownStatus, payment, rating, onChange }) => {
-  const [network, setNetwork] = useState('TMONEY');
+  const [network, setNetwork] = useState('');
   const [phone, setPhone] = useState('');
   const [resend, setResend] = useState(false);
   const [stars, setStars] = useState(0);
@@ -86,6 +91,14 @@ const PaymentAndRating: React.FC<Props> = ({ breakdownId, breakdownStatus, payme
     }, 'La confirmation a échoué.');
   };
 
+  const checkPayment = () =>
+    run(async () => {
+      const res = await api.post(`/payments/${payment.id}/check/`);
+      if ((res.data as { status?: string }).status === 'PENDING') {
+        throw new Error('Paiement pas encore confirmé. Validez-le sur votre téléphone, puis réessayez.');
+      }
+    }, 'La vérification a échoué.');
+
   const sendRating = () =>
     run(async () => {
       await api.post('/evaluations/', { breakdown: breakdownId, rating: stars, comment: comment.trim() });
@@ -93,13 +106,15 @@ const PaymentAndRating: React.FC<Props> = ({ breakdownId, breakdownStatus, payme
 
   let content: React.ReactNode;
 
-  if (payment.status === 'PENDING' && payment.requested && !resend) {
+  if (payment.status === 'PENDING' && !completed) {
+    content = <p className={note}>Le paiement vous sera demandé à la fin de l’intervention.</p>;
+  } else if (payment.status === 'PENDING' && payment.requested && !resend) {
     content = (
       <div className="space-y-2">
-        <p className={note}>Demande de {amount} envoyée. Validez-la sur votre téléphone, puis actualisez.</p>
+        <p className={note}>Demande de {amount} envoyée. Validez-la sur votre téléphone.</p>
         <div className="flex flex-wrap gap-4">
-          <button type="button" disabled={busy} onClick={() => run(async () => {}, 'Actualisation impossible.')} className={secondary}>
-            <LuRefreshCw aria-hidden="true" /> Actualiser
+          <button type="button" disabled={busy} onClick={checkPayment} className={primary}>
+            <LuRefreshCw aria-hidden="true" /> {busy ? 'Vérification…' : 'Vérifier mon paiement'}
           </button>
           <button type="button" onClick={() => setResend(true)} className={secondary}>
             Je n’ai rien reçu
@@ -109,16 +124,34 @@ const PaymentAndRating: React.FC<Props> = ({ breakdownId, breakdownStatus, payme
     );
   } else if (payment.status === 'PENDING') {
     content = (
-      <form onSubmit={pay} className="space-y-2">
-        <p className={note}>
-          Montant à payer : <strong>{amount}</strong>
-          {resend && ' — renvoyez la demande seulement si vous n’avez rien reçu.'}
-        </p>
+      <form onSubmit={pay} className="space-y-3">
+        <p className="text-sm font-bold text-gray-900 dark:text-white">Veuillez payer {amount}</p>
+        {resend && <p className={note}>Renvoyez la demande seulement si vous n’avez rien reçu.</p>}
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className={`mb-2 ${note}`}>Mode de paiement</legend>
+          {NETWORKS.map(({ value, label }) => (
+            <label
+              key={value}
+              className={`flex w-full cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition sm:w-auto ${
+                network === value
+                  ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                  : 'border-gray-300 text-gray-700 dark:border-gray-600 dark:text-gray-200'
+              }`}
+            >
+              <input
+                type="radio"
+                name={`network-${payment.id}`}
+                value={value}
+                required
+                checked={network === value}
+                onChange={() => setNetwork(value)}
+                className="accent-indigo-600"
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
         <div className="flex flex-wrap gap-2">
-          <select aria-label="Réseau" value={network} onChange={(e) => setNetwork(e.target.value)} className={field}>
-            <option value="TMONEY">T-Money</option>
-            <option value="FLOOZ">Flooz</option>
-          </select>
           <input
             required
             type="tel"
@@ -131,7 +164,7 @@ const PaymentAndRating: React.FC<Props> = ({ breakdownId, breakdownStatus, payme
             onChange={(e) => setPhone(e.target.value)}
             className={field}
           />
-          <button type="submit" disabled={busy} className={primary}>
+          <button type="submit" disabled={busy} className={`${primary} w-full justify-center sm:w-auto`}>
             <LuWallet aria-hidden="true" /> {busy ? 'Envoi…' : 'Payer'}
           </button>
         </div>
@@ -151,13 +184,16 @@ const PaymentAndRating: React.FC<Props> = ({ breakdownId, breakdownStatus, payme
   } else if (payment.status === 'RELEASED' && rating !== null) {
     content = (
       <div className="flex items-center gap-2">
-        <span className={note}>Votre avis :</span>
+        <span className={note}>Payé · Votre avis :</span>
         <Stars value={rating} />
       </div>
     );
   } else if (payment.status === 'RELEASED' && completed) {
     content = (
       <div className="space-y-2">
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+          <LuCheck aria-hidden="true" /> Paiement de {amount} effectué
+        </p>
         <p className="text-sm font-bold text-gray-900 dark:text-white">Notez le mécanicien</p>
         <Stars value={stars} onSelect={setStars} />
         <textarea

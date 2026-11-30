@@ -89,7 +89,7 @@ const NearbyMechanics: React.FC = () => {
   );
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6 sm:p-4 lg:p-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Mécaniciens</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -143,12 +143,12 @@ const NearbyMechanics: React.FC = () => {
           {radius && position ? `Aucun mécanicien dans un rayon de ${radius} km.` : 'Aucun mécanicien inscrit pour le moment.'}
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((m, index) => (
             <article
               key={m.id}
               style={{ animationDelay: `${index * 80}ms` }}
-              className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:border-indigo-300 hover:shadow-lg motion-safe:animate-card-in motion-safe:hover:-translate-y-1 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-indigo-500"
+              className="flex min-w-0 flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm transition duration-300 hover:border-indigo-300 hover:shadow-lg motion-safe:animate-card-in motion-safe:hover:-translate-y-1 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-indigo-500"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

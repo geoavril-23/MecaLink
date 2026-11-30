@@ -18,9 +18,9 @@ const features: { icon: React.ReactNode; title: string; description: string }[] 
     icon: (
       <LuLock aria-hidden="true" className="w-8 h-8 text-primary" strokeWidth={1.6} />
     ),
-    title: 'Paiement Sécurisé Séquestre',
+    title: 'Paiement Mobile Money',
     description:
-      "Votre paiement via T-Money ou Flooz est retenu sous séquestre. Le mécanicien n'est payé qu'après validation de l'intervention par vos soins.",
+      "Vous payez une fois l'intervention terminée, avec Flooz (Moov Money) ou Mixx by Yas.",
   },
   {
     icon: (
@@ -36,15 +36,8 @@ const features: { icon: React.ReactNode; title: string; description: string }[] 
     ),
     title: 'Intervention Rapide',
     description:
-      "Recevez une confirmation de prise en charge en moins de 5 minutes. Nos mécaniciens partenaires s'engagent sur des délais d'intervention précis.",
+      "Signalez votre panne et suivez sa prise en charge par un mécanicien depuis votre tableau de bord.",
   },
-];
-
-const stats: { value: string; label: string }[] = [
-  { value: '500+', label: 'Mécaniciens partenaires' },
-  { value: '10 000+', label: 'Pannes résolues' },
-  { value: '4.8/5', label: 'Note moyenne' },
-  { value: '< 5 min', label: 'Temps de réponse' },
 ];
 
 const howItWorks: { step: string; title: string; description: string }[] = [
@@ -56,17 +49,17 @@ const howItWorks: { step: string; title: string; description: string }[] = [
   {
     step: '02',
     title: 'Choisissez un mécanicien',
-    description: 'Consultez les profils, notes et tarifs des mécaniciens disponibles à proximité.',
+    description: 'Consultez les profils et les notes des mécaniciens à proximité.',
   },
   {
     step: '03',
     title: "Suivez l'intervention",
-    description: "Tracez l'arrivée du mécanicien en temps réel et validez l'intervention à la fin.",
+    description: "Suivez l'état de votre demande jusqu'à la fin de l'intervention.",
   },
   {
     step: '04',
-    title: 'Payez en toute sécurité',
-    description: 'Libérez le paiement séquestré via T-Money ou Flooz une fois satisfait.',
+    title: 'Payez à la fin',
+    description: 'Réglez par Flooz ou Mixx by Yas, puis donnez votre avis.',
   },
 ];
 
@@ -91,9 +84,9 @@ const Home: React.FC = () => {
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-body dark:text-bodydark md:text-lg">
-            Assistance automobile géolocalisée instantanée au Togo. Dépannage rapide et paiements
-            sécurisés via{' '}
-            <strong className="font-semibold text-black dark:text-white">T-Money &amp; Flooz</strong>.
+            Assistance automobile géolocalisée instantanée au Togo. Dépannage et paiement
+            mobile via{' '}
+            <strong className="font-semibold text-black dark:text-white">Flooz &amp; Mixx by Yas</strong>.
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -105,25 +98,7 @@ const Home: React.FC = () => {
               <LuTriangleAlert aria-hidden="true" className="h-5 w-5" />
               Signaler une panne
             </Link>
-            <Link
-              to="/comment-ca-marche"
-              className="rounded-full border-2 border-primary text-primary hover:bg-primary hover:text-white px-8 py-3.5 text-center font-semibold transition-all duration-300"
-            >
-              Résoudre un problème
-            </Link>
           </div>
-        </div>
-      </section>
-
-      {/* ── Stats banner ── */}
-      <section className="border-y border-stroke dark:border-strokedark bg-gray-2 dark:bg-boxdark-2 py-10 px-4">
-        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 md:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="flex flex-col items-center text-center">
-              <span className="text-3xl font-extrabold text-primary">{s.value}</span>
-              <span className="mt-1 text-sm text-body dark:text-bodydark">{s.label}</span>
-            </div>
-          ))}
         </div>
       </section>
 
@@ -188,7 +163,7 @@ const Home: React.FC = () => {
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-extrabold text-white">Prêt à ne plus rester en panne ?</h2>
           <p className="mt-4 text-white/80">
-            Rejoignez des milliers de conducteurs qui font confiance à MecaLink chaque jour.
+            Créez votre compte et trouvez un mécanicien près de vous.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link

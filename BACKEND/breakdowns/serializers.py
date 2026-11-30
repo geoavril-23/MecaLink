@@ -10,8 +10,8 @@ class BreakdownSerializer(serializers.ModelSerializer):
     client_first_name = serializers.CharField(source='client.first_name', read_only=True)
     client_last_name = serializers.CharField(source='client.last_name', read_only=True)
     client_full_name = serializers.SerializerMethodField()
-    client_phone = serializers.CharField(source='client.telephone', read_only=True)
-    client_email = serializers.CharField(source='client.email', read_only=True)
+    client_phone = serializers.SerializerMethodField()
+    client_email = serializers.SerializerMethodField()
     mechanic_username = serializers.CharField(source='mechanic.username', read_only=True)
     client_nom = serializers.SerializerMethodField()
     panne_type = serializers.CharField(source='description', read_only=True)
@@ -30,6 +30,19 @@ class BreakdownSerializer(serializers.ModelSerializer):
             'client_nom', 'panne_type', 'immatriculation', 'distance', 'statut'
         ]
         read_only_fields = ['id', 'client', 'mechanic', 'status', 'created_at', 'updated_at']
+
+    def _contacts_visible(self, obj):
+        """Une fois l'intervention close, seul le client lui-même voit encore ses contacts."""
+        if obj.status not in ['COMPLETED', 'CANCELLED']:
+            return True
+        request = self.context.get('request')
+        return bool(request and request.user.pk == obj.client_id)
+
+    def get_client_phone(self, obj):
+        return obj.client.telephone if self._contacts_visible(obj) else None
+
+    def get_client_email(self, obj):
+        return obj.client.email if self._contacts_visible(obj) else None
 
     def get_payment(self, obj):
         """Paiement de la panne, visible uniquement par le client qui doit le régler."""

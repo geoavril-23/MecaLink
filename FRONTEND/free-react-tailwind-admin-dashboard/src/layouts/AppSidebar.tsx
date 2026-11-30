@@ -1,101 +1,24 @@
-import { LuClipboardList, LuHouse, LuLogOut, LuMapPin, LuMegaphone, LuTriangleAlert, LuUser, LuZap } from "react-icons/lu";
+import { LuLogOut } from "react-icons/lu";
 import React, { useCallback } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "../context/AuthContext";
-
-type NavItem = {
-  name: string;
-  icon: React.ReactNode;
-  path: string;
-};
-
-// ── NAVIGATION MÉCANICIEN ──
-const mechanicNavItems: NavItem[] = [
-  {
-    name: "Tableau de bord",
-    path: "/app/mechanic-dashboard",
-    icon: (
-      <LuHouse aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-  {
-    name: "Demandes de pannes",
-    path: "/app/demandes",
-    icon: (
-      <LuMegaphone aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-  {
-    name: "Interventions actives",
-    path: "/app/interventions",
-    icon: (
-      <LuZap aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-  {
-    name: "Historique & Gains",
-    path: "/app/history",
-    icon: (
-      <LuClipboardList aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-  {
-    name: "Mon Profil & Avis",
-    path: "/app/profile",
-    icon: (
-      <LuUser aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-];
-
-// ── NAVIGATION USAGER / CONDUCTEUR ──
-const driverNavItems: NavItem[] = [
-  {
-    name: "Mon Dashboard",
-    path: "/app/driver-dashboard",
-    icon: (
-      <LuHouse aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-  {
-    name: "Mécaniciens",
-    path: "/app/mechanics",
-    icon: (
-      <LuMapPin aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-  {
-    name: "Signaler une panne",
-    path: "/app/report-breakdown",
-    icon: (
-      <LuTriangleAlert aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-  {
-    name: "Historique",
-    path: "/app/history",
-    icon: (
-      <LuClipboardList aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-  {
-    name: "Mon Profil",
-    path: "/app/profile",
-    icon: (
-      <LuUser aria-hidden="true" className="w-5 h-5" />
-    ),
-  },
-];
+import PageSearch from "../components/header/PageSearch";
+import { getNavItems, isMechanicRole } from "./navigation";
+import { searchPages } from "../utils/navSearch";
 
 const AppSidebar: React.FC = () => {
-  const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
+  const { isExpanded, isMobileOpen, isHovered, setIsHovered, toggleMobileSidebar, searchQuery, setSearchQuery } = useSidebar();
+  // Sur téléphone et tablette, le menu se referme dès qu'une page est choisie
+  const closeDrawer = () => {
+    setSearchQuery("");
+    if (isMobileOpen) toggleMobileSidebar();
+  };
   const location = useLocation();
   const { user, logout } = useAuth();
 
-  const role = (user?.role || '').toUpperCase();
-  const isMechanic = role === 'MECANICIEN' || role === 'MECHANIC';
-  const navItems = isMechanic ? mechanicNavItems : driverNavItems;
+  const isMechanic = isMechanicRole(user?.role);
+  const navItems = searchPages(getNavItems(user?.role), searchQuery);
   const homeRoute = isMechanic ? "/app/mechanic-dashboard" : "/app/driver-dashboard";
 
   const isActive = useCallback(
@@ -110,7 +33,7 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-0 px-4 left-0 bg-slate-900 text-white h-screen transition-all duration-300 ease-in-out z-50 border-r border-slate-800
+      className={`fixed flex flex-col top-16 h-[calc(100dvh-4rem)] lg:top-0 lg:h-dvh px-4 left-0 bg-slate-900 text-white transition-all duration-300 ease-in-out z-50 border-r border-slate-800
         ${
           isExpanded || isMobileOpen
             ? "w-[280px]"
@@ -129,7 +52,7 @@ const AppSidebar: React.FC = () => {
           !isExpanded && !isHovered ? "lg:justify-center" : "justify-start px-2"
         }`}
       >
-        <Link to={homeRoute} className="flex items-center gap-3">
+        <Link to={homeRoute} onClick={closeDrawer} className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white font-black text-2xl flex items-center justify-center shadow-lg shadow-indigo-500/25">
             M
           </div>
@@ -147,7 +70,11 @@ const AppSidebar: React.FC = () => {
       </div>
 
       {/* ── Navigation Menu ── */}
-      <div className="flex flex-col overflow-y-auto duration-300 ease-linear no-scrollbar flex-1 pt-4">
+      <div className="flex min-h-0 flex-col overflow-y-auto duration-300 ease-linear no-scrollbar flex-1 pt-4">
+        {/* Sur ordinateur la recherche est dans la barre du haut */}
+        <div className="mb-4 lg:hidden">
+          <PageSearch variant="sidebar" />
+        </div>
         <nav className="mb-6">
           <div className="flex flex-col gap-2">
             <h2
@@ -167,6 +94,7 @@ const AppSidebar: React.FC = () => {
                   <li key={item.name}>
                     <Link
                       to={item.path}
+                      onClick={closeDrawer}
                       className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl font-medium text-sm transition-all duration-200 group ${
                         active
                           ? "bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30"
@@ -184,6 +112,9 @@ const AppSidebar: React.FC = () => {
                 );
               })}
             </ul>
+            {navItems.length === 0 && (
+              <p className="px-3 text-sm text-slate-400">Aucune page trouvée</p>
+            )}
           </div>
         </nav>
 

@@ -175,6 +175,8 @@ export default function DashboardMechanic() {
         setActiveMission(currentActive);
         setIncomingAlert(null);
       } else {
+        // Intervention terminée ou annulée : plus de fiche client ni de boutons de contact
+        setActiveMission(null);
         setAvailableBreakdowns(pending);
         if (pending.length > 0 && !incomingAlert && !activeMission) {
           setIncomingAlert(pending[0]);
@@ -280,20 +282,20 @@ export default function DashboardMechanic() {
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* ── 1. HEADER DU DASHBOARD MÉCANICIEN ── */}
       <header className="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center text-white text-2xl font-black shadow-md shadow-indigo-500/25">
+        <div className="flex w-full min-w-0 items-center gap-3 sm:gap-4 md:w-auto">
+          <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center text-white text-2xl font-black shadow-md shadow-indigo-500/25">
             {user?.full_name ? user.full_name.charAt(0).toUpperCase() : 'M'}
           </div>
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 {user?.full_name || user?.username || 'Mécanicien Partenaire'}
               </h1>
               <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                 MecaPro
               </span>
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
+            <p className="text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 mt-0.5">
               <span>{user?.email}</span>
               {user?.telephone && <span>• <LuPhone aria-hidden="true" className="inline-block shrink-0 align-[-0.125em]" /> {user.telephone}</span>}
             </p>
@@ -301,7 +303,7 @@ export default function DashboardMechanic() {
         </div>
 
         {/* Bouton de Disponibilité En ligne / Hors ligne */}
-        <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-700">
+        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto md:shrink-0 justify-between md:justify-end pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-700">
           <div className="flex items-center gap-2">
             <span
               className={`inline-block w-3 h-3 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
@@ -337,12 +339,12 @@ export default function DashboardMechanic() {
       {/* ── 2. BARRE DE MÉTRIQUES RAPIDES DYNAMIQUES (KPI BAR) ── */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {/* Gains du jour */}
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-white dark:bg-slate-800 min-w-0 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Gains du jour</span>
           {kpiLoading ? (
             <div className="h-8 w-24 bg-slate-200 dark:bg-slate-700 rounded animate-pulse mt-2" />
           ) : (
-            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <p className="text-xl sm:text-2xl font-black [overflow-wrap:anywhere] text-slate-900 dark:text-white mt-1">
               {kpis.today_earnings.toLocaleString()} <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">FCFA</span>
             </p>
           )}
@@ -352,12 +354,12 @@ export default function DashboardMechanic() {
         </div>
 
         {/* Gains de la semaine */}
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-white dark:bg-slate-800 min-w-0 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Cette semaine</span>
           {kpiLoading ? (
             <div className="h-8 w-28 bg-slate-200 dark:bg-slate-700 rounded animate-pulse mt-2" />
           ) : (
-            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <p className="text-xl sm:text-2xl font-black [overflow-wrap:anywhere] text-slate-900 dark:text-white mt-1">
               {kpis.week_earnings.toLocaleString()} <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">FCFA</span>
             </p>
           )}
@@ -367,12 +369,12 @@ export default function DashboardMechanic() {
         </div>
 
         {/* Missions Complétées */}
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-white dark:bg-slate-800 min-w-0 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Missions terminées</span>
           {kpiLoading ? (
             <div className="h-8 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse mt-2" />
           ) : (
-            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <p className="text-xl sm:text-2xl font-black [overflow-wrap:anywhere] text-slate-900 dark:text-white mt-1">
               {kpis.completed_missions}
             </p>
           )}
@@ -382,13 +384,13 @@ export default function DashboardMechanic() {
         </div>
 
         {/* Note Moyenne */}
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-white dark:bg-slate-800 min-w-0 p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Note Moyenne</span>
           {kpiLoading ? (
             <div className="h-8 w-20 bg-slate-200 dark:bg-slate-700 rounded animate-pulse mt-2" />
           ) : (
             <div className="flex items-center gap-2 mt-1">
-              <p className="text-2xl font-black text-slate-900 dark:text-white">
+              <p className="text-xl sm:text-2xl font-black [overflow-wrap:anywhere] text-slate-900 dark:text-white">
                 {kpis.rating > 0 ? kpis.rating.toFixed(1) : "—"}
               </p>
               {kpis.rating > 0 && <FaStar aria-hidden="true" className="text-indigo-500 text-lg" />}
@@ -454,8 +456,8 @@ export default function DashboardMechanic() {
                   <span className="font-semibold">{incomingAlert.registration_number || incomingAlert.vehicle_details || 'Véhicule'}</span>
                 </p>
                 <p className="flex items-center gap-2">
-                  <span className="text-slate-500"><LuUser aria-hidden="true" className="inline-block shrink-0 align-[-0.125em]" /> Conducteur :</span>
-                  <span>{incomingAlert.client_full_name || incomingAlert.client_username}</span>
+                  <span className="shrink-0 text-slate-500"><LuUser aria-hidden="true" className="inline-block shrink-0 align-[-0.125em]" /> Conducteur :</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{incomingAlert.client_full_name || incomingAlert.client_username}</span>
                 </p>
               </div>
 

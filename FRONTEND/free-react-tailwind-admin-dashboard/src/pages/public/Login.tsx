@@ -67,7 +67,7 @@ const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full bg-gray-2 dark:bg-boxdark-2 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-lg rounded-2xl border border-gray-300 bg-white p-8 shadow-lg dark:border-strokedark dark:bg-boxdark">
+      <div className="w-full max-w-lg rounded-2xl border border-gray-300 bg-white p-5 sm:p-8 shadow-lg dark:border-strokedark dark:bg-boxdark">
         {/* ── Logo Centered ── */}
         <div className="mb-6 flex justify-center">
           <MecaLinkLogo />

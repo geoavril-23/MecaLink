@@ -63,7 +63,7 @@ const BreakdownHistory: React.FC = () => {
   if (loading) return <div className="p-6">Chargement de votre historique...</div>;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6 sm:p-4 lg:p-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Historique de dépannage</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -92,7 +92,7 @@ const BreakdownHistory: React.FC = () => {
                 className="p-5 bg-white dark:bg-gray-800 rounded-3xl shadow-sm border-2 border-gray-100 dark:border-gray-700"
               >
                 <div className="flex justify-between items-start gap-2">
-                  <div>
+                  <div className="min-w-0">
                     {/* Numéro d'immatriculation */}
                     <div className="flex items-center gap-2">
                       <span className="inline-block px-2.5 py-1 text-xs font-bold tracking-wider bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200 rounded border border-gray-300 dark:border-gray-600">
@@ -101,7 +101,7 @@ const BreakdownHistory: React.FC = () => {
                     </div>
 
                     {/* Nom & Prénom du conducteur */}
-                    <p className="mt-2 text-base font-semibold text-gray-900 dark:text-white">
+                    <p className="mt-2 text-base font-semibold text-gray-900 dark:text-white [overflow-wrap:anywhere]">
                       Conducteur : <span className="text-primary">{b.client_full_name || b.client_username || "Conducteur inconnu"}</span>
                     </p>
 
@@ -112,9 +112,11 @@ const BreakdownHistory: React.FC = () => {
                     </p>
                   </div>
 
-                  <Badge color={getStatusColor(b.status) as any}>
-                    {getStatusLabel(b.status)}
-                  </Badge>
+                  <div className="shrink-0 whitespace-nowrap">
+                    <Badge color={getStatusColor(b.status) as any}>
+                      {getStatusLabel(b.status)}
+                    </Badge>
+                  </div>
                 </div>
 
                 <p className="mt-3 text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
@@ -122,7 +124,7 @@ const BreakdownHistory: React.FC = () => {
                 </p>
 
                 {b.mechanic_username && (
-                  <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+                  <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400 [overflow-wrap:anywhere]">
                     <FaScrewdriverWrench aria-hidden="true" className="shrink-0" />
                     Mécanicien : <span className="text-gray-800 dark:text-gray-200 font-semibold">{b.mechanic_username}</span>
                   </p>

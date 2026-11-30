@@ -193,7 +193,7 @@ class AvailableMechanicsListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        available_mechanics = MechanicProfile.objects.filter(est_disponible=True)
+        available_mechanics = MechanicProfile.objects.filter(est_disponible=True, user__is_active=True)
         serializer = MechanicListSerializer(available_mechanics, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

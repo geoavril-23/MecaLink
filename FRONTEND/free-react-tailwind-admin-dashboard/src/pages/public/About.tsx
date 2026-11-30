@@ -31,8 +31,8 @@ const missionCards: MissionCard[] = [
     icon: (
       <LuLock aria-hidden="true" className="h-10 w-10 text-primary" strokeWidth={1.5} />
     ),
-    title: 'Système de Dépôt sous Séquestre',
-    text: 'Garantie de paiement sécurisée via PayGate Global (T-Money &amp; Flooz). Le mécanicien n\'est payé que lorsque l\'intervention est validée par l\'usager.',
+    title: 'Paiement Mobile Money',
+    text: 'Paiement via PayGate Global (Flooz et Mixx by Yas), demandé à l’usager une fois l’intervention terminée.',
   },
   {
     icon: (
@@ -48,7 +48,7 @@ const values: ValueItem[] = [
   { label: 'Intégrité', description: 'Tarifs transparents affichés avant toute acceptation.' },
   { label: 'Accessibilité', description: "Mobile Money comme seul moyen de paiement — zéro cash." },
   { label: 'Fiabilité', description: 'Mécaniciens vérifiés et notés par notre communauté.' },
-  { label: 'Sécurité', description: 'Paiement libéré uniquement après votre validation.' },
+  { label: 'Sécurité', description: 'Vous ne payez qu’après l’intervention.' },
   { label: 'Proximité', description: 'Ancré dans les réalités du conducteur togolais.' },
 ];
 

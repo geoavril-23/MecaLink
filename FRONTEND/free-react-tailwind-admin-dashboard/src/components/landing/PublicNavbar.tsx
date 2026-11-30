@@ -1,7 +1,8 @@
-import { LuLogIn, LuMenu, LuUserPlus, LuX } from "react-icons/lu";
+import { LuLayoutDashboard, LuLogIn, LuMenu, LuUserPlus, LuX } from "react-icons/lu";
 import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ThemeToggleButton } from '../common/ThemeToggleButton';
+import { useAuth } from '../../context/AuthContext';
 
 // ─────────────────────────────────────────────
 // Types
@@ -25,6 +26,7 @@ const navItems: NavItem[] = [
 // ─────────────────────────────────────────────
 const PublicNavbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+  const { isAuthenticated } = useAuth();
 
   return (
     <header className="sticky top-0 z-999 w-full border-b border-stroke bg-white dark:border-strokedark dark:bg-boxdark">
@@ -64,6 +66,16 @@ const PublicNavbar: React.FC = () => {
         <div className="hidden items-center gap-3 md:flex">
           <ThemeToggleButton />
 
+          {isAuthenticated ? (
+          <Link
+            to="/app"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-6 py-2.5 text-base font-semibold text-white shadow-md transition-all duration-300 hover:bg-opacity-90"
+          >
+            <LuLayoutDashboard aria-hidden="true" className="h-4 w-4" />
+            Mon espace
+          </Link>
+          ) : (
+          <>
           <Link
             to="/login"
             id="navbar-login"
@@ -81,6 +93,8 @@ const PublicNavbar: React.FC = () => {
             <LuUserPlus aria-hidden="true" className="h-4 w-4" />
             S'inscrire
           </Link>
+          </>
+          )}
         </div>
 
         {/* ── Mobile: Theme + Hamburger ── */}
@@ -128,6 +142,17 @@ const PublicNavbar: React.FC = () => {
             ))}
 
             <div className="mt-3 flex flex-col gap-2 border-t border-stroke pt-3 dark:border-strokedark">
+              {isAuthenticated ? (
+              <Link
+                to="/app"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-primary px-6 py-2.5 text-base font-semibold text-white shadow-md transition-all duration-300 hover:bg-opacity-90"
+              >
+                <LuLayoutDashboard aria-hidden="true" className="h-4 w-4" />
+                Mon espace
+              </Link>
+              ) : (
+              <>
               <Link
                 to="/login"
                 id="navbar-mobile-login"
@@ -146,6 +171,8 @@ const PublicNavbar: React.FC = () => {
                 <LuUserPlus aria-hidden="true" className="h-4 w-4" />
                 S'inscrire
               </Link>
+              </>
+              )}
             </div>
           </nav>
         </div>

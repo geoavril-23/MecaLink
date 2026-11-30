@@ -18,6 +18,7 @@ export interface BreakdownNotification {
   description: string;
   status: string;
   created_at: string;
+  payment?: { status: string; total_amount: number } | null;
 }
 
 // Formatage convivial du délai (ex: "Il y a 5 min")
@@ -134,7 +135,7 @@ export default function NotificationDropdown() {
       <Dropdown
         isOpen={isOpen}
         onClose={closeDropdown}
-        className="absolute -right-[240px] mt-[17px] flex h-[480px] w-[350px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark sm:w-[380px] lg:right-0 z-50"
+        className="absolute mt-[17px] flex h-[480px] flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-theme-lg dark:border-gray-800 dark:bg-gray-dark max-lg:fixed max-lg:inset-x-3 max-lg:top-[8.75rem] max-lg:mx-auto max-lg:mt-0 max-lg:h-auto max-lg:max-h-[calc(100dvh-10rem)] max-lg:max-w-[420px] lg:right-0 lg:w-[380px] z-50"
       >
         <div className="flex items-center justify-between pb-3 mb-2 border-b border-gray-100 dark:border-gray-700">
           <div className="flex items-center gap-2">
@@ -156,7 +157,7 @@ export default function NotificationDropdown() {
         </div>
 
         {/* Liste des notifications */}
-        <ul className="flex flex-col h-auto overflow-y-auto custom-scrollbar divide-y divide-gray-100 dark:divide-gray-800">
+        <ul className="flex flex-col h-auto min-h-0 overflow-y-auto custom-scrollbar divide-y divide-gray-100 dark:divide-gray-800">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
               <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
@@ -194,7 +195,10 @@ export default function NotificationDropdown() {
 
               const timeAgo = formatTimeAgo(item.created_at);
               const targetUrl = isMechanic ? "/app/demandes" : "/app/history";
-              const driverStatus = DRIVER_STATUS[item.status];
+              const toPay = !isMechanic && item.status === "COMPLETED" && item.payment?.status === "PENDING";
+              const driverStatus = toPay
+                ? { label: "Paiement en attente de votre part", className: "text-rose-600 dark:text-rose-400" }
+                : DRIVER_STATUS[item.status];
 
               return (
                 <li key={item.id}>
@@ -212,7 +216,7 @@ export default function NotificationDropdown() {
 
                     {/* Contenu textuel */}
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition leading-snug">
+                      <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition leading-snug [overflow-wrap:anywhere]">
                         {isMechanic ? (
                           <>
                             <span className="font-bold text-gray-900 dark:text-white">
@@ -220,6 +224,8 @@ export default function NotificationDropdown() {
                             </span>{" "}
                             a envoyé une demande de dépannage
                           </>
+                        ) : toPay ? (
+                          `Intervention terminée : veuillez payer ${item.payment?.total_amount.toLocaleString("fr-FR")} FCFA`
                         ) : (
                           "Vous avez soumis une demande de dépannage"
                         )}

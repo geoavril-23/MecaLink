@@ -1,4 +1,4 @@
-import { LuCheck, LuLoaderCircle, LuMail, LuMapPin, LuPhone, LuSend } from "react-icons/lu";
+import { LuCheck, LuLoaderCircle, LuMail, LuMapPin, LuMessageSquare, LuPencil, LuPhone, LuSend, LuUser } from "react-icons/lu";
 import React, { useState, type FormEvent } from 'react';
 
 // ─────────────────────────────────────────────
@@ -10,6 +10,9 @@ interface ContactFormState {
   subject: string;
   message: string;
 }
+
+type FieldName = keyof ContactFormState;
+type FormErrors = Partial<Record<FieldName, string>>;
 
 interface InfoItem {
   icon: React.ReactNode;
@@ -47,6 +50,20 @@ const infoItems: InfoItem[] = [
   },
 ];
 
+const fields: {
+  name: FieldName;
+  label: string;
+  placeholder: string;
+  icon: React.ReactNode;
+  type: 'text' | 'email' | 'textarea';
+  autoComplete?: string;
+}[] = [
+  { name: 'fullName', label: 'Nom complet', placeholder: 'Votre nom et prénom', icon: <LuUser aria-hidden="true" />, type: 'text', autoComplete: 'name' },
+  { name: 'email', label: 'Adresse e-mail', placeholder: 'vous@exemple.com', icon: <LuMail aria-hidden="true" />, type: 'email', autoComplete: 'email' },
+  { name: 'subject', label: 'Sujet', placeholder: 'Objet de votre message', icon: <LuPencil aria-hidden="true" />, type: 'text' },
+  { name: 'message', label: 'Message', placeholder: 'Décrivez votre demande en détail…', icon: <LuMessageSquare aria-hidden="true" />, type: 'textarea' },
+];
+
 const initialForm: ContactFormState = {
   fullName: '',
   email: '',
@@ -54,11 +71,25 @@ const initialForm: ContactFormState = {
   message: '',
 };
 
+const validate = (form: ContactFormState): FormErrors => {
+  const errors: FormErrors = {};
+  fields.forEach(({ name }) => {
+    if (!form[name].trim()) errors[name] = 'Ce champ est obligatoire.';
+  });
+  if (!errors.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    errors.email = 'Adresse e-mail invalide.';
+  }
+  return errors;
+};
+
+const card = 'rounded-3xl border border-stroke bg-white p-5 shadow-lg shadow-slate-200/60 sm:p-8 dark:border-strokedark dark:bg-boxdark dark:shadow-none';
+
 // ─────────────────────────────────────────────
 // Component
 // ─────────────────────────────────────────────
 const Contact: React.FC = () => {
   const [form, setForm] = useState<ContactFormState>(initialForm);
+  const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -67,10 +98,15 @@ const Contact: React.FC = () => {
   ): void => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
+    const found = validate(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
     setLoading(true);
     // Simulate async submission
     setTimeout(() => {
@@ -102,22 +138,22 @@ const Contact: React.FC = () => {
       </section>
 
       {/* ── Main Content ── */}
-      <section className="bg-gray-2 dark:bg-boxdark-2 py-16 px-4">
-        <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-3">
+      <section className="bg-gray-2 dark:bg-boxdark-2 py-10 px-4 sm:py-16">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-3">
 
           {/* ── Info Panel ── */}
           <aside className="flex flex-col gap-5">
-            <div className="rounded-sm border border-stroke bg-white p-6 shadow-default dark:border-strokedark dark:bg-boxdark">
+            <div className={card}>
               <h2 className="mb-5 text-lg font-bold text-black dark:text-white">
                 Nos coordonnées
               </h2>
               <div className="flex flex-col gap-5">
                 {infoItems.map((item) => (
                   <div key={item.label} className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-gray-2 dark:bg-boxdark-2">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10">
                       {item.icon}
                     </div>
-                    <div>
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
                       <p className="text-xs font-medium uppercase tracking-wide text-body dark:text-bodydark">
                         {item.label}
                       </p>
@@ -138,21 +174,25 @@ const Contact: React.FC = () => {
                 ))}
               </div>
             </div>
-
-            {/* Availability note */}
           </aside>
 
           {/* ── Contact Form ── */}
-          <div className="lg:col-span-2">
-            <div className="rounded-sm border border-stroke bg-white p-6 shadow-default dark:border-strokedark dark:bg-boxdark">
-              <h2 className="mb-6 text-lg font-bold text-black dark:text-white">
-                Envoyer un message
-              </h2>
+          <div className="min-w-0 lg:col-span-2">
+            <div className={card}>
+              <div className="mb-6 flex items-center gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 to-blue-500 text-xl text-white shadow-md shadow-indigo-500/30">
+                  <LuSend aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-xl font-bold text-black dark:text-white">Envoyer un message</h2>
+                  <p className="text-sm text-body dark:text-bodydark">Tous les champs sont obligatoires.</p>
+                </div>
+              </div>
 
               {submitted ? (
                 <div
                   id="contact-success"
-                  className="flex flex-col items-center justify-center gap-4 rounded-md border border-stroke bg-gray-2 py-12 text-center dark:border-strokedark dark:bg-boxdark-2"
+                  className="flex flex-col items-center justify-center gap-4 rounded-3xl bg-primary/5 py-12 px-4 text-center"
                 >
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
                     <LuCheck aria-hidden="true" className="h-8 w-8 text-primary" />
@@ -168,100 +208,66 @@ const Contact: React.FC = () => {
                   <button
                     id="contact-reset"
                     onClick={() => setSubmitted(false)}
-                    className="mt-2 rounded-md bg-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-opacity-90"
+                    className="mt-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-opacity-90"
                   >
                     Envoyer un autre message
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate id="contact-form">
-                  <div className="mb-5 grid gap-5 sm:grid-cols-2">
-                    {/* Nom complet */}
-                    <div>
-                      <label
-                        htmlFor="contact-fullName"
-                        className="mb-2.5 block text-sm font-medium text-black dark:text-white"
-                      >
-                        Nom complet <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        id="contact-fullName"
-                        type="text"
-                        name="fullName"
-                        required
-                        value={form.fullName}
-                        onChange={handleChange}
-                        placeholder="Jean Dupont"
-                        className="w-full rounded border-[1.5px] border-stroke bg-transparent py-3 px-5 text-black outline-none transition focus:border-primary active:border-primary dark:border-form-strokedark dark:bg-form-input dark:text-white"
-                      />
-                    </div>
-
-                    {/* Adresse Email */}
-                    <div>
-                      <label
-                        htmlFor="contact-email"
-                        className="mb-2.5 block text-sm font-medium text-black dark:text-white"
-                      >
-                        Adresse Email <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        id="contact-email"
-                        type="email"
-                        name="email"
-                        required
-                        value={form.email}
-                        onChange={handleChange}
-                        placeholder="votre@email.com"
-                        className="w-full rounded border-[1.5px] border-stroke bg-transparent py-3 px-5 text-black outline-none transition focus:border-primary active:border-primary dark:border-form-strokedark dark:bg-form-input dark:text-white"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Sujet */}
-                  <div className="mb-5">
-                    <label
-                      htmlFor="contact-subject"
-                      className="mb-2.5 block text-sm font-medium text-black dark:text-white"
-                    >
-                      Sujet <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="contact-subject"
-                      type="text"
-                      name="subject"
-                      required
-                      value={form.subject}
-                      onChange={handleChange}
-                      placeholder="Objet de votre message"
-                      className="w-full rounded border-[1.5px] border-stroke bg-transparent py-3 px-5 text-black outline-none transition focus:border-primary active:border-primary dark:border-form-strokedark dark:bg-form-input dark:text-white"
-                    />
-                  </div>
-
-                  {/* Message */}
-                  <div className="mb-6">
-                    <label
-                      htmlFor="contact-message"
-                      className="mb-2.5 block text-sm font-medium text-black dark:text-white"
-                    >
-                      Message <span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                      id="contact-message"
-                      name="message"
-                      required
-                      rows={6}
-                      value={form.message}
-                      onChange={handleChange}
-                      placeholder="Décrivez votre demande en détail..."
-                      className="w-full rounded border-[1.5px] border-stroke bg-transparent py-3 px-5 text-black outline-none transition focus:border-primary active:border-primary dark:border-form-strokedark dark:bg-form-input dark:text-white resize-none"
-                    />
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    {fields.map(({ name, label, placeholder, icon, type, autoComplete }) => {
+                      const error = errors[name];
+                      const shared = {
+                        id: `contact-${name}`,
+                        name,
+                        required: true,
+                        value: form[name],
+                        onChange: handleChange,
+                        placeholder,
+                        'aria-invalid': !!error,
+                        'aria-describedby': error ? `contact-${name}-error` : undefined,
+                        className: `peer w-full rounded-2xl border bg-gray-50 py-3.5 pl-12 pr-4 text-sm text-black outline-none transition placeholder:text-gray-400 focus:bg-white focus:ring-4 dark:bg-white/[0.04] dark:text-white dark:focus:bg-transparent ${
+                          error
+                            ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
+                            : 'border-gray-200 hover:border-gray-300 focus:border-primary focus:ring-primary/15 dark:border-strokedark'
+                        }`,
+                      };
+                      return (
+                        // Sujet et message occupent toute la largeur
+                        <div key={name} className={name === 'subject' || name === 'message' ? 'sm:col-span-2' : ''}>
+                          <label htmlFor={`contact-${name}`} className="mb-2 block text-sm font-semibold text-black dark:text-white">
+                            {label}
+                          </label>
+                          <div className="relative">
+                            {type === 'textarea' ? (
+                              <textarea {...shared} rows={5} className={`${shared.className} resize-none`} />
+                            ) : (
+                              <input {...shared} type={type} autoComplete={autoComplete} />
+                            )}
+                            <span
+                              className={`pointer-events-none absolute left-4 text-lg text-gray-400 transition peer-focus:text-primary ${
+                                type === 'textarea' ? 'top-4' : 'top-1/2 -translate-y-1/2'
+                              }`}
+                            >
+                              {icon}
+                            </span>
+                          </div>
+                          {error && (
+                            <p id={`contact-${name}-error`} role="alert" className="mt-1.5 pl-4 text-xs font-medium text-rose-500">
+                              {error}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <button
                     id="contact-submit"
                     type="submit"
                     disabled={loading}
-                    className="flex w-full items-center justify-center gap-2 rounded-md bg-primary py-3.5 px-6 text-base font-semibold text-white shadow-md transition hover:bg-opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
+                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-blue-500 py-3.5 px-6 text-base font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     {loading ? (
                       <>

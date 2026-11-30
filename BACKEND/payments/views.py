@@ -8,6 +8,23 @@ from .models import Payment
 from .serializers import PaymentSerializer
 from .paygate import initiate_paygate_payment, verify_paygate_payment
 
+def apply_confirmation(payment, confirmation):
+    """
+    Enregistre un paiement confirmé par PayGate. Si l'intervention est terminée,
+    le paiement la clôt ; sinon l'argent reste sous séquestre.
+    """
+    completed = payment.breakdown.status == 'COMPLETED'
+    # Mise à jour conditionnelle : deux confirmations simultanées ne s'écrasent pas
+    Payment.objects.filter(pk=payment.pk, status='PENDING').update(
+        status='RELEASED' if completed else 'HELD_IN_ESCROW',
+        transaction_reference=str(
+            confirmation.get('payment_reference') or payment.paygate_tx_reference
+        )[:100],
+        updated_at=timezone.now()
+    )
+    payment.refresh_from_db()
+
+
 class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
     """
     Lecture seule : un paiement est créé avec la panne et n'évolue que par les actions ci-dessous.
@@ -35,6 +52,12 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
         if payment.status != 'PENDING':
             return Response(
                 {"error": "Ce paiement a déjà été effectué ou clôturé."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if payment.breakdown.status != 'COMPLETED':
+            return Response(
+                {"error": "Le paiement se fait une fois l'intervention terminée."},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -74,6 +97,32 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
             },
             status=status.HTTP_200_OK
         )
+
+    @action(detail=True, methods=['post'], url_path='check')
+    def check(self, request, pk=None):
+        """
+        Le client demande où en est son paiement : PayGate est interrogé directement,
+        sans attendre sa notification.
+        """
+        payment = self.get_object()
+
+        if request.user != payment.user and not request.user.is_staff:
+            return Response(
+                {"error": "Seul le client concerné peut vérifier ce paiement."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if payment.status == 'PENDING' and payment.paygate_tx_reference:
+            confirmation = verify_paygate_payment(payment)
+            if confirmation is None:
+                return Response(
+                    {"error": "Vérification auprès de PayGate impossible pour le moment."},
+                    status=status.HTTP_502_BAD_GATEWAY
+                )
+            if confirmation:
+                apply_confirmation(payment, confirmation)
+
+        return Response(self.get_serializer(payment).data, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'], url_path='confirm-release')
     def confirm_release(self, request, pk=None):
@@ -152,13 +201,5 @@ def paygate_webhook(request):
     if not confirmation:
         return answer("PayGate n'a pas confirmé ce paiement.")
 
-    # Mise à jour conditionnelle : deux notifications simultanées ne s'écrasent pas
-    Payment.objects.filter(pk=payment.pk, status='PENDING').update(
-        status='HELD_IN_ESCROW',
-        transaction_reference=str(
-            confirmation.get('payment_reference') or payment.paygate_tx_reference
-        )[:100],
-        updated_at=timezone.now()
-    )
-    payment.refresh_from_db()
-    return answer("Paiement confirmé par PayGate et placé sous séquestre.")
+    apply_confirmation(payment, confirmation)
+    return answer("Paiement confirmé par PayGate.")
