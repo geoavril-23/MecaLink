@@ -94,7 +94,7 @@ const LocationSharing: React.FC<{ userId: number }> = ({ userId }) => {
     try {
       await save(null, null);
     } catch {
-      setMessage('Votre dernière position n’a pas pu être retirée de la carte. Réessayez avec une connexion.');
+      setMessage('Votre dernière position n’a pas pu être effacée. Réessayez avec une connexion.');
     }
   };
 
@@ -113,7 +113,7 @@ const LocationSharing: React.FC<{ userId: number }> = ({ userId }) => {
             {consent === 'granted'
               ? 'Position partagée en temps réel avec les usagers.'
               : consent === 'declined'
-                ? 'Position non partagée : vous n’apparaissez pas sur la carte.'
+                ? 'Position non partagée : les usagers ne peuvent pas vous localiser.'
                 : 'Autorisez-vous MecaLink à partager votre position en temps réel avec les usagers ?'}
           </p>
           {message && <p role="status" className="mt-1 text-amber-700 dark:text-amber-300">{message}</p>}

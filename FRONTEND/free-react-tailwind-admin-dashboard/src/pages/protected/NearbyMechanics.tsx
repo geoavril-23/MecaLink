@@ -1,14 +1,19 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FaStar } from 'react-icons/fa6';
-import { LuLocateFixed, LuMapPin, LuPhone, LuWrench } from 'react-icons/lu';
+import { LuLocateFixed, LuMapPin, LuPhone, LuUsers, LuWrench } from 'react-icons/lu';
 import api from '../../services/api';
 import ContactButtons from '../../components/common/ContactButtons';
 import RadiusSelect from '../../components/common/RadiusSelect';
-import MechanicsMap, { Position } from '../../components/common/MechanicsMap';
+import MapLinks from '../../components/common/MapLinks';
 import { filterAndSortMechanics, Mechanic, MechanicSort } from '../../utils/mechanics';
 
 const RADIUS_OPTIONS = [5, 10, 25, 50];
 const REFRESH_MS = 15000;
+
+interface Position {
+  lat: number;
+  lon: number;
+}
 
 const NearbyMechanics: React.FC = () => {
   const [mechanics, setMechanics] = useState<Mechanic[]>([]);
@@ -17,7 +22,7 @@ const NearbyMechanics: React.FC = () => {
   const [locationError, setLocationError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [sort, setSort] = useState<MechanicSort>('distance');
+  const [sort, setSort] = useState<MechanicSort>('all');
   const [radius, setRadius] = useState<number | null>(null);
 
   const locate = useCallback(() => {
@@ -70,15 +75,21 @@ const NearbyMechanics: React.FC = () => {
   }, [position]);
 
   const visible = filterAndSortMechanics(mechanics, sort, position ? radius : null);
-  const withoutPosition = visible.filter((m) => m.latitude === null || m.longitude === null).length;
+
+  /** « Tous » retire à la fois le tri et le filtre de rayon */
+  const choose = (value: MechanicSort) => {
+    setSort(value);
+    if (value === 'all') setRadius(null);
+  };
+  const isSelected = (value: MechanicSort) => sort === value && (value !== 'all' || radius === null);
 
   const sortButton = (value: MechanicSort, label: string, icon: React.ReactNode) => (
     <button
       type="button"
-      onClick={() => setSort(value)}
-      aria-pressed={sort === value}
+      onClick={() => choose(value)}
+      aria-pressed={isSelected(value)}
       className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition ${
-        sort === value
+        isSelected(value)
           ? 'bg-indigo-600 text-white shadow-sm'
           : 'bg-white text-slate-700 border border-slate-200 hover:border-indigo-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700'
       }`}
@@ -93,11 +104,12 @@ const NearbyMechanics: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Mécaniciens</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Contactez un mécanicien directement ou repérez-le sur la carte.
+          Contactez un mécanicien directement ou ouvrez sa position dans votre application de cartes.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
+        {sortButton('all', 'Tous', <LuUsers aria-hidden="true" />)}
         {sortButton('distance', 'Les plus proches', <LuMapPin aria-hidden="true" />)}
         {sortButton('rating', 'Les mieux notés', <FaStar aria-hidden="true" />)}
 
@@ -125,14 +137,6 @@ const NearbyMechanics: React.FC = () => {
       {error && (
         <p className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-600 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-400">
           {error}
-        </p>
-      )}
-
-      <MechanicsMap mechanics={visible} userPosition={position} />
-      {withoutPosition > 0 && (
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {withoutPosition} mécanicien{withoutPosition > 1 ? 's n’ont' : ' n’a'} pas encore partagé sa position :
-          présent{withoutPosition > 1 ? 's' : ''} dans la liste, absent{withoutPosition > 1 ? 's' : ''} de la carte.
         </p>
       )}
 
@@ -188,6 +192,12 @@ const NearbyMechanics: React.FC = () => {
               </p>
 
               <ContactButtons name={m.full_name} phone={m.telephone} email={m.email} />
+
+              {m.latitude !== null && m.longitude !== null ? (
+                <MapLinks name={m.full_name} latitude={m.latitude} longitude={m.longitude} />
+              ) : (
+                <p className="text-xs text-slate-400">Position non partagée par ce mécanicien.</p>
+              )}
             </article>
           ))}
         </div>

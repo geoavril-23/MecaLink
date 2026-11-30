@@ -38,8 +38,7 @@ const ContactButtons: React.FC<ContactButtonsProps> = ({ name, phone, email }) =
           {...('external' in rest ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           className={`${base} ${color}`}
         >
-          {/* couleur forcée : les popups de la carte colorent les liens en bleu */}
-          <Icon aria-hidden="true" className="h-4 w-4 text-white" />
+          <Icon aria-hidden="true" className="h-4 w-4" />
         </a>
       ))}
     </div>

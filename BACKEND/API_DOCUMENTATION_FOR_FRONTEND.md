@@ -351,7 +351,7 @@ Notification envoyée par PayGate Global après un paiement. **Pas d'en-tête `A
 
 L'adresse étant publique, le contenu reçu n'est jamais cru : le serveur interroge PayGate (`PAYGATE_VERIFY_URL`) avec la référence enregistrée lors de `initiate`. Le paiement ne passe en `HELD_IN_ESCROW` que si PayGate répond `status == 0`.
 
-**Payload (seul `identifier` est utilisé) :**
+**Payload (seul `identifier` est utilisé, sous la forme `<id du paiement>-<horodatage>`) :**
 ```json
 {
   "tx_reference": "PAYGATE-REF-12345",

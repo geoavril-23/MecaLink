@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { FaRegCalendarDays, FaScrewdriverWrench } from "react-icons/fa6";
 import { breakdowns } from "../../services/api";
 import Badge from "../../components/ui/badge/Badge";
+import Pagination from "../../components/common/Pagination";
 import PaymentAndRating, { PaymentInfo } from "../../components/common/PaymentAndRating";
 
 interface Breakdown {
@@ -18,9 +19,12 @@ interface Breakdown {
   rating?: number | null;
 }
 
+const PER_PAGE = 4;
+
 const BreakdownHistory: React.FC = () => {
   const [history, setHistory] = useState<Breakdown[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     fetchHistory();
@@ -62,6 +66,16 @@ const BreakdownHistory: React.FC = () => {
 
   if (loading) return <div className="p-6">Chargement de votre historique...</div>;
 
+  const totalPages = Math.max(1, Math.ceil(history.length / PER_PAGE));
+  // La liste peut raccourcir après un rechargement : on reste sur une page existante
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = history.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+  const goToPage = (next: number) => {
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <div className="space-y-6 sm:p-4 lg:p-6">
       <div>
@@ -74,7 +88,7 @@ const BreakdownHistory: React.FC = () => {
       {/* Liste des pannes */}
       <div className="mx-auto w-full max-w-2xl space-y-4">
         {history.length > 0 ? (
-          history.map((b) => {
+          pageItems.map((b) => {
             const dateObj = new Date(b.created_at);
             const formattedDate = dateObj.toLocaleDateString('fr-FR', {
               year: 'numeric',
@@ -147,6 +161,8 @@ const BreakdownHistory: React.FC = () => {
             <p className="text-gray-500">Aucun dépannage enregistré pour le moment.</p>
           </div>
         )}
+
+        <Pagination page={currentPage} totalPages={totalPages} onChange={goToPage} />
       </div>
     </div>
   );

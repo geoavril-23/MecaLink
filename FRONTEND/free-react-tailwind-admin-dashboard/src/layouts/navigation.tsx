@@ -54,7 +54,7 @@ const driverNavItems: NavItem[] = [
   {
     name: "Mécaniciens",
     path: "/app/mechanics",
-    keywords: "garage carte proches distance notés appeler whatsapp sms email contact",
+    keywords: "garage maps plans position proches distance notés appeler whatsapp sms email contact",
     icon: <LuMapPin aria-hidden="true" className={icon} />,
   },
   {

@@ -14,7 +14,7 @@ export interface Mechanic {
   distance_km: number | null;
 }
 
-export type MechanicSort = 'distance' | 'rating';
+export type MechanicSort = 'all' | 'distance' | 'rating';
 
 /** Distance inconnue = placé à la fin */
 const byDistance = (a: Mechanic, b: Mechanic) =>
@@ -26,6 +26,10 @@ const byDistance = (a: Mechanic, b: Mechanic) =>
 const byRating = (a: Mechanic, b: Mechanic) =>
   (b.rating ?? -1) - (a.rating ?? -1) || b.reviews_count - a.reviews_count || byDistance(a, b);
 
+const byName = (a: Mechanic, b: Mechanic) => a.full_name.localeCompare(b.full_name, 'fr');
+
+const SORTS = { all: byName, distance: byDistance, rating: byRating };
+
 export const filterAndSortMechanics = (
   list: Mechanic[],
   sort: MechanicSort,
@@ -33,7 +37,7 @@ export const filterAndSortMechanics = (
 ): Mechanic[] =>
   list
     .filter((m) => radiusKm === null || (m.distance_km !== null && m.distance_km <= radiusKm))
-    .sort(sort === 'rating' ? byRating : byDistance);
+    .sort(SORTS[sort]);
 
 /** wa.me exige l'indicatif pays : un numéro local à 8 chiffres est considéré comme togolais (+228). */
 export const toWhatsAppNumber = (phone: string): string => {

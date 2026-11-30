@@ -412,7 +412,7 @@ export default function DashboardMechanic() {
             Mode Hors Ligne
           </h2>
           <p className="text-slate-500 dark:text-slate-400 mb-8 max-w-md mx-auto text-sm leading-relaxed">
-            Activez votre disponibilité pour apparaître sur la carte des usagers et recevoir des alertes de pannes à proximité.
+            Activez votre disponibilité pour être visible des usagers et recevoir des alertes de pannes à proximité.
           </p>
           <button
             onClick={handleToggleOnline}

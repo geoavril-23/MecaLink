@@ -6,7 +6,10 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from .models import Payment
 from .serializers import PaymentSerializer
-from .paygate import initiate_paygate_payment, verify_paygate_payment
+from .paygate import (
+    CANCELLED, EXPIRED, IN_PROGRESS, PAID,
+    fetch_paygate_status, initiate_paygate_payment, paygate_state, verify_paygate_payment
+)
 
 def apply_confirmation(payment, confirmation):
     """
@@ -76,6 +79,24 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        # Une nouvelle demande n'est permise que si la précédente a expiré ou été annulée
+        if payment.paygate_tx_reference:
+            previous = fetch_paygate_status(payment)
+            state = paygate_state(payment, previous) if previous is not None else None
+            if state == PAID:
+                apply_confirmation(payment, previous)
+                return Response({"error": "Ce paiement a déjà été effectué."}, status=status.HTTP_400_BAD_REQUEST)
+            if state == IN_PROGRESS:
+                return Response(
+                    {"error": "Une demande est déjà en cours : validez-la sur votre téléphone."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            if state not in (EXPIRED, CANCELLED):
+                return Response(
+                    {"error": "Impossible de vérifier la demande précédente. Réessayez dans quelques instants."},
+                    status=status.HTTP_502_BAD_GATEWAY
+                )
+
         # Enregistre le numéro et le réseau sans modifier le statut (qui reste PENDING)
         payment.phone_number = phone_number
         payment.network = network
@@ -84,9 +105,12 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
         # Déclenche l'API PayGate v1
         paygate_res = initiate_paygate_payment(payment, phone_number, network)
 
-        if paygate_res.get('status') == 0 and paygate_res.get('tx_reference'):
-            payment.paygate_tx_reference = paygate_res.get('tx_reference')
-            payment.save()
+        if str(paygate_res.get('status')) != '0' or not paygate_res.get('tx_reference'):
+            reason = paygate_res.get('error_message') or f"demande refusée (code {paygate_res.get('status')})."
+            return Response({"error": f"PayGate : {reason}"}, status=status.HTTP_400_BAD_REQUEST)
+
+        payment.paygate_tx_reference = paygate_res.get('tx_reference')
+        payment.save()
 
         serializer = self.get_serializer(payment)
         return Response(
@@ -112,17 +136,25 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
 
+        message = ''
         if payment.status == 'PENDING' and payment.paygate_tx_reference:
-            confirmation = verify_paygate_payment(payment)
-            if confirmation is None:
+            answer = fetch_paygate_status(payment)
+            if answer is None:
                 return Response(
                     {"error": "Vérification auprès de PayGate impossible pour le moment."},
                     status=status.HTTP_502_BAD_GATEWAY
                 )
-            if confirmation:
-                apply_confirmation(payment, confirmation)
+            state = paygate_state(payment, answer)
+            if state == PAID:
+                apply_confirmation(payment, answer)
+            else:
+                message = {
+                    IN_PROGRESS: "Paiement en cours : validez-le sur votre téléphone.",
+                    EXPIRED: "La demande a expiré : relancez le paiement.",
+                    CANCELLED: "Le paiement a été annulé : relancez-le.",
+                }.get(state, "PayGate n'a pas encore confirmé ce paiement.")
 
-        return Response(self.get_serializer(payment).data, status=status.HTTP_200_OK)
+        return Response({**self.get_serializer(payment).data, "message": message}, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=['post'], url_path='confirm-release')
     def confirm_release(self, request, pk=None):
@@ -175,7 +207,9 @@ def paygate_webhook(request):
     if not identifier:
         return Response({"error": "Paramètre 'identifier' manquant."}, status=status.HTTP_400_BAD_REQUEST)
 
-    payment = Payment.objects.filter(id=int(identifier)).first() if identifier.isdecimal() else None
+    # Identifiant envoyé à PayGate : « numéro du paiement-horodatage »
+    number = identifier.split('-', 1)[0]
+    payment = Payment.objects.filter(id=int(number)).first() if number.isdecimal() else None
     if payment is None:
         return Response({"error": "Paiement introuvable."}, status=status.HTTP_404_NOT_FOUND)
 

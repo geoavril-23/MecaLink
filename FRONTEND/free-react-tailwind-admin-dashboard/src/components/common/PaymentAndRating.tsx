@@ -74,12 +74,7 @@ const PaymentAndRating: React.FC<Props> = ({ breakdownId, breakdownStatus, payme
   const pay = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const res = await api.post(`/payments/${payment.id}/initiate/`, { phone_number: phone.trim(), network });
-      // Le serveur répond 200 même quand PayGate refuse la demande
-      const status = (res.data as { paygate_response?: { status?: number } }).paygate_response?.status;
-      if (status !== 0) {
-        throw new Error('PayGate a refusé la demande. Vérifiez le numéro et le réseau.');
-      }
+      await api.post(`/payments/${payment.id}/initiate/`, { phone_number: phone.trim(), network });
       setResend(false);
     }, 'Le paiement n’a pas pu être lancé.');
   };
@@ -94,8 +89,9 @@ const PaymentAndRating: React.FC<Props> = ({ breakdownId, breakdownStatus, payme
   const checkPayment = () =>
     run(async () => {
       const res = await api.post(`/payments/${payment.id}/check/`);
-      if ((res.data as { status?: string }).status === 'PENDING') {
-        throw new Error('Paiement pas encore confirmé. Validez-le sur votre téléphone, puis réessayez.');
+      const { status, message } = res.data as { status?: string; message?: string };
+      if (status === 'PENDING') {
+        throw new Error(message || 'Paiement pas encore confirmé. Validez-le sur votre téléphone, puis réessayez.');
       }
     }, 'La vérification a échoué.');
 
