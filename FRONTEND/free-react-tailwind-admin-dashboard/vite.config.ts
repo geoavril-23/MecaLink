@@ -20,7 +20,8 @@ export default defineConfig({
     strictPort: false, // false = incrémente si occupé (comportement actuel), true = erreur si occupé
     // Les appels /api passent par ce serveur : un téléphone du même réseau atteint ainsi le backend du PC
     proxy: {
-      "/api": { target: "http://127.0.0.1:8000", changeOrigin: true },
+      // xfwd : le backend distingue les visiteurs (limite d'envoi du formulaire de contact)
+      "/api": { target: "http://127.0.0.1:8000", changeOrigin: true, xfwd: true },
     },
   },
   // Version compilée, utilisée derrière le tunnel HTTPS (reprend le proxy /api ci-dessus).

@@ -1,6 +1,6 @@
 # Panneau administrateur MecaLink : plan à valider
 
-Date : 30 novembre 2026. Statut : **étape 1 réalisée** (sécurité et compte administrateur) ; étapes 2 à 4 à faire.
+Date : 30 novembre 2026. Statut : **panneau administrateur réalisé** (étapes 1, 3, 4 et pages de gestion de l’étape 2) ; restent le changement de mot de passe (7.4) et le mot de passe oublié par e-mail (7.5).
 
 Ajouts confirmés le 30 novembre : messages de contact, reversement, mode débogage, 10 lignes par page, changement de mot de passe par le mécanicien, mot de passe oublié par e-mail.
 

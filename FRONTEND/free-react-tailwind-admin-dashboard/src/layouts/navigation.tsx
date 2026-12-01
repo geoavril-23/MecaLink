@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LuClipboardList, LuHouse, LuShieldCheck, LuMapPin, LuMegaphone, LuTriangleAlert, LuUser, LuZap } from "react-icons/lu";
+import { LuClipboardList, LuHouse, LuMail, LuMapPin, LuMegaphone, LuStar, LuTriangleAlert, LuUser, LuUsers, LuWallet, LuWrench, LuZap } from "react-icons/lu";
 import type { SearchablePage } from "../utils/navSearch";
 
 export interface NavItem extends SearchablePage {
@@ -80,10 +80,46 @@ const driverNavItems: NavItem[] = [
 // ── NAVIGATION ADMINISTRATEUR ──
 const adminNavItems: NavItem[] = [
   {
-    name: "Administration",
+    name: "Vue d’ensemble",
     path: "/app/admin",
-    keywords: "accueil administrateur gestion utilisateurs mécaniciens pannes paiements",
-    icon: <LuShieldCheck aria-hidden="true" className={icon} />,
+    keywords: "accueil administration tableau de bord statistiques totaux",
+    icon: <LuHouse aria-hidden="true" className={icon} />,
+  },
+  {
+    name: "Utilisateurs",
+    path: "/app/admin/utilisateurs",
+    keywords: "comptes désactiver réactiver conducteurs",
+    icon: <LuUsers aria-hidden="true" className={icon} />,
+  },
+  {
+    name: "Mécaniciens",
+    path: "/app/admin/mecaniciens",
+    keywords: "créer garage spécialité mot de passe",
+    icon: <LuWrench aria-hidden="true" className={icon} />,
+  },
+  {
+    name: "Pannes",
+    path: "/app/admin/pannes",
+    keywords: "dépannages demandes interventions annuler",
+    icon: <LuClipboardList aria-hidden="true" className={icon} />,
+  },
+  {
+    name: "Paiements",
+    path: "/app/admin/paiements",
+    keywords: "argent commission reversement paygate flooz mixx",
+    icon: <LuWallet aria-hidden="true" className={icon} />,
+  },
+  {
+    name: "Avis",
+    path: "/app/admin/avis",
+    keywords: "notes commentaires évaluations étoiles",
+    icon: <LuStar aria-hidden="true" className={icon} />,
+  },
+  {
+    name: "Messages",
+    path: "/app/admin/messages",
+    keywords: "contact courrier questions",
+    icon: <LuMail aria-hidden="true" className={icon} />,
   },
   {
     name: "Mon Profil",

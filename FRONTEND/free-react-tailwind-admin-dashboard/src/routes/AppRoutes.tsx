@@ -5,7 +5,13 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import ProtectedRoute from './ProtectedRoute';
 import GuestRoute from './GuestRoute';
 import AdminRoute from './AdminRoute';
-import AdminHome from '../pages/admin/AdminHome';
+import AdminOverview from '../pages/admin/AdminOverview';
+import AdminUsers from '../pages/admin/AdminUsers';
+import AdminMechanics from '../pages/admin/AdminMechanics';
+import AdminBreakdowns from '../pages/admin/AdminBreakdowns';
+import AdminPayments from '../pages/admin/AdminPayments';
+import AdminReviews from '../pages/admin/AdminReviews';
+import AdminMessages from '../pages/admin/AdminMessages';
 import { useAuth } from '../context/AuthContext';
 
 // Pages publiques
@@ -60,7 +66,13 @@ const AppRoutes: React.FC = () => {
 
                     {/* Administration (droits vérifiés aussi par le serveur) */}
                     <Route element={<AdminRoute />}>
-                        <Route path="admin" element={<AdminHome />} />
+                        <Route path="admin" element={<AdminOverview />} />
+                        <Route path="admin/utilisateurs" element={<AdminUsers />} />
+                        <Route path="admin/mecaniciens" element={<AdminMechanics />} />
+                        <Route path="admin/pannes" element={<AdminBreakdowns />} />
+                        <Route path="admin/paiements" element={<AdminPayments />} />
+                        <Route path="admin/avis" element={<AdminReviews />} />
+                        <Route path="admin/messages" element={<AdminMessages />} />
                     </Route>
 
                     {/* Routes Conducteur / Usager */}

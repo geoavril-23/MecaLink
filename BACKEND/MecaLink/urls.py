@@ -16,9 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from backoffice.views import ContactView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/admin/', include('backoffice.urls')),
+    path('api/contact/', ContactView.as_view(), name='contact'),
     path('api/users/', include('users.urls')),
     path('api/vehicles/', include('vehicles.urls')),
     path('api/breakdowns/', include('breakdowns.urls')),

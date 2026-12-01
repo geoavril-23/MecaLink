@@ -1,5 +1,6 @@
 import { LuCheck, LuLoaderCircle, LuMail, LuMapPin, LuMessageSquare, LuPencil, LuPhone, LuSend, LuUser } from "react-icons/lu";
 import React, { useState, type FormEvent } from 'react';
+import api from '../../services/api';
 
 // ─────────────────────────────────────────────
 // Types
@@ -92,6 +93,7 @@ const Contact: React.FC = () => {
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
+  const [sendError, setSendError] = useState('');
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -101,19 +103,33 @@ const Contact: React.FC = () => {
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const found = validate(form);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
     setLoading(true);
-    // Simulate async submission
-    setTimeout(() => {
-      setLoading(false);
+    setSendError('');
+    try {
+      await api.post('/contact/', {
+        full_name: form.fullName.trim(),
+        email: form.email.trim(),
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+      });
       setSubmitted(true);
       setForm(initialForm);
-    }, 1200);
+    } catch (err) {
+      const status = (err as { response?: { status?: number } }).response?.status;
+      setSendError(
+        status === 429
+          ? 'Trop de messages envoyés. Réessayez dans une heure.'
+          : 'Votre message n’a pas pu être envoyé. Vérifiez les champs et votre connexion.',
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -202,7 +218,7 @@ const Contact: React.FC = () => {
                       Message envoyé !
                     </p>
                     <p className="mt-1 text-sm text-body dark:text-bodydark">
-                      Nous vous répondrons dans les 24 heures.
+                      Merci, notre équipe vous répondra par e-mail.
                     </p>
                   </div>
                   <button
@@ -262,6 +278,12 @@ const Contact: React.FC = () => {
                       );
                     })}
                   </div>
+
+                  {sendError && (
+                    <p role="alert" className="mt-4 rounded-2xl bg-rose-50 p-3 text-sm font-medium text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
+                      {sendError}
+                    </p>
+                  )}
 
                   <button
                     id="contact-submit"

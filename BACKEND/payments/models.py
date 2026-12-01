@@ -37,6 +37,9 @@ class Payment(models.Model):
     network = models.CharField(max_length=10, choices=NETWORK_CHOICES, null=True, blank=True)
     paygate_tx_reference = models.CharField(max_length=100, null=True, blank=True)
     transaction_reference = models.CharField(max_length=100, null=True, blank=True)
+    # Envoi de sa part au mécanicien, fait à la main et noté par l'administrateur
+    payout_at = models.DateTimeField(null=True, blank=True)
+    payout_reference = models.CharField(max_length=100, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
