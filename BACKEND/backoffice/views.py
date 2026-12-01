@@ -3,12 +3,12 @@ from django.db.models import Avg, Count, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, status
-from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from MecaLink.pagination import FourPerPage
 from breakdowns.models import Breakdown
 from evaluations.models import Evaluation
 from payments.models import Payment
@@ -23,13 +23,9 @@ MECHANIC_ROLES = ['MECANICIEN', 'MECHANIC']
 PAID = ['RELEASED', 'HELD_IN_ESCROW']
 
 
-class TenPerPage(PageNumberPagination):
-    page_size = 10
-
-
 class AdminList(generics.ListAPIView):
     permission_classes = [IsAdminUser]
-    pagination_class = TenPerPage
+    pagination_class = FourPerPage
     search_fields_lookup = []
 
     def searched(self, queryset):
@@ -59,7 +55,7 @@ class OverviewView(APIView):
             collected=Sum('total_amount'), commission=Sum('platform_commission'))
         due = Payment.objects.filter(status='RELEASED', payout_at__isnull=True).aggregate(
             total=Sum('mechanic_payout'))['total']
-        recent = Breakdown.objects.select_related('client', 'mechanic').order_by('-created_at', '-id')[:5]
+        recent = Breakdown.objects.select_related('client', 'mechanic').order_by('-created_at', '-id')[:4]
 
         return Response({
             'users': users,

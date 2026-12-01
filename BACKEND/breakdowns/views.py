@@ -7,6 +7,11 @@ from .models import Breakdown
 from .serializers import BreakdownSerializer
 from .utils import haversine_distance
 
+
+def listed(queryset):
+    """Charge les personnes et le paiement en une fois, les plus récentes d'abord."""
+    return queryset.select_related('client', 'mechanic', 'payment', 'evaluation').order_by('-created_at', '-id')
+
 class BreakdownViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
                        mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """
@@ -18,14 +23,27 @@ class BreakdownViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
 
     def get_queryset(self):
         user = self.request.user
+        params = self.request.query_params
+        if self.action == 'list':
+            # Mission en cours du mécanicien
+            if params.get('active') == 'true':
+                return listed(Breakdown.objects.filter(mechanic=user, status__in=['ACCEPTED', 'IN_PROGRESS']))
+            # Interventions terminées que le client doit encore payer
+            if params.get('due') == 'true':
+                return listed(Breakdown.objects.filter(client=user, status='COMPLETED', payment__status='PENDING'))
+
         if user.is_staff:
-            return Breakdown.objects.all()
+            return listed(Breakdown.objects.all())
         if getattr(user, 'role', '').upper() in ['MECANICIEN', 'MECHANIC']:
             # Pour accepter, la panne doit rester trouvable : l'action explique si elle est déjà prise
             if self.action in ['accept', 'statut']:
-                return Breakdown.objects.all()
-            return Breakdown.objects.filter(Q(status='PENDING') | Q(mechanic=user) | Q(client=user))
-        return Breakdown.objects.filter(client=user)
+                return listed(Breakdown.objects.all())
+            return listed(Breakdown.objects.filter(Q(status='PENDING') | Q(mechanic=user) | Q(client=user)))
+        return listed(Breakdown.objects.filter(client=user))
+
+    def paginated(self, items):
+        page = self.paginate_queryset(items)
+        return self.get_paginated_response(self.get_serializer(page, many=True).data)
 
     def perform_create(self, serializer):
         # Assigne automatiquement le client authentifié
@@ -37,13 +55,11 @@ class BreakdownViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
         Dépannages acceptés ou terminés de l'utilisateur connecté
         (en tant que client ou mécanicien), du plus récent au plus ancien.
         """
-        breakdowns = Breakdown.objects.filter(
+        breakdowns = listed(Breakdown.objects.filter(
             Q(client=request.user) | Q(mechanic=request.user),
             status__in=['ACCEPTED', 'COMPLETED']
-        ).order_by('-created_at')
-
-        serializer = self.get_serializer(breakdowns, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        ))
+        return self.paginated(breakdowns)
 
     @action(detail=False, methods=['get'], url_path='pending')
     def pending(self, request):
@@ -57,7 +73,7 @@ class BreakdownViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        pending_breakdowns = Breakdown.objects.filter(status='PENDING')
+        pending_breakdowns = listed(Breakdown.objects.filter(status='PENDING'))
 
         lat = request.query_params.get('lat')
         lon = request.query_params.get('lon')
@@ -82,8 +98,7 @@ class BreakdownViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
             except ValueError:
                 pass
 
-        serializer = self.get_serializer(pending_breakdowns, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return self.paginated(pending_breakdowns)
 
     @action(detail=True, methods=['patch', 'post'], url_path='accept')
     def accept(self, request, pk=None):

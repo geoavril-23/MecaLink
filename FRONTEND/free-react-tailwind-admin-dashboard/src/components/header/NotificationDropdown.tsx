@@ -54,6 +54,7 @@ export default function NotificationDropdown() {
   const [isOpen, setIsOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
   const [demandes, setDemandes] = useState<BreakdownNotification[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
@@ -68,19 +69,15 @@ export default function NotificationDropdown() {
   const fetchNotifications = async () => {
     try {
       // Mécanicien : les demandes en attente. Conducteur : uniquement ses propres demandes.
-      const res = await api.get<BreakdownNotification[]>(
+      // Seules les 4 plus récentes sont chargées ; le total est donné par le serveur
+      const res = await api.get<{ count: number; results: BreakdownNotification[] }>(
         isMechanic ? "/breakdowns/pending/" : "/breakdowns/"
       );
-      let data = Array.isArray(res.data) ? res.data : [];
-      if (!isMechanic) {
-        data = data
-          .filter((d) => d.client === user?.id)
-          .sort((a, b) => b.created_at.localeCompare(a.created_at))
-          .slice(0, 10);
-      }
+      const { results: data, count } = res.data;
       setDemandes(data);
+      setTotal(count);
 
-      const signature = data.map((d) => `${d.id}:${d.status}`).join(",");
+      const signature = `${count}|${data.map((d) => `${d.id}:${d.status}`).join(",")}`;
       if (signature !== lastSeen.current) {
         lastSeen.current = signature;
         setHasUnread(data.length > 0);
@@ -145,7 +142,7 @@ export default function NotificationDropdown() {
             </h5>
             {demandes.length > 0 && (
               <span className="px-2 py-0.5 text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 rounded-full">
-                {demandes.length}
+                {total}
               </span>
             )}
           </div>

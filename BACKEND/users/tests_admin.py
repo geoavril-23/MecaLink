@@ -65,7 +65,7 @@ class BreakdownAccessTests(TestCase):
         return reverse(name, args=[item.id])
 
     def test_mechanic_sees_pending_and_own_only(self):
-        ids = {b['id'] for b in api_for(self.mechanic).get(reverse('breakdown-list')).data}
+        ids = {b['id'] for b in api_for(self.mechanic).get(reverse('breakdown-list')).data['results']}
         self.assertEqual(ids, {self.mine.id, self.pending.id})
         self.assertEqual(api_for(self.mechanic).get(self.url(self.theirs)).status_code, 404)
 
@@ -105,7 +105,7 @@ class BreakdownAccessTests(TestCase):
     def test_interventions_are_private_and_not_editable(self):
         intervention = Intervention.objects.create(breakdown=self.theirs, mechanic=self.other)
         api = api_for(self.mechanic)
-        self.assertEqual(api.get(reverse('intervention-list')).data, [])
+        self.assertEqual(api.get(reverse('intervention-list')).data['results'], [])
         url = reverse('intervention-detail', args=[intervention.id])
         self.assertEqual(api.get(url).status_code, 404)
         owner = api_for(self.other)

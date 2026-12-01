@@ -50,5 +50,5 @@ class VehicleAPITests(TestCase):
         )
         response = self.client.get(self.vehicles_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]['license_plate'], "5678-CD-02")
+        self.assertEqual(response.data['count'], 1)
+        self.assertEqual(response.data['results'][0]['license_plate'], "5678-CD-02")

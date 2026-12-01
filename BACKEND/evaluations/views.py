@@ -16,9 +16,10 @@ class EvaluationViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
+        evaluations = Evaluation.objects.order_by('-created_at', '-id')
         if user.is_staff or getattr(user, 'role', '') == 'MECANICIEN':
-            return Evaluation.objects.all()
-        return Evaluation.objects.filter(client=user)
+            return evaluations
+        return evaluations.filter(client=user)
 
     def create(self, request, *args, **kwargs):
         breakdown_id = request.data.get('breakdown')

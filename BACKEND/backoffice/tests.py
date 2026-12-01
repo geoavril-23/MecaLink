@@ -61,7 +61,7 @@ class UserTests(AdminBase):
         for i in range(12):
             make_user(f"extra{i}", f"+22895001{i:03d}")
         data = self.api.get(reverse('admin-users')).data
-        self.assertEqual((data['count'], len(data['results'])), (15, 10))
+        self.assertEqual((data['count'], len(data['results'])), (15, 4))
         self.assertNotIn('password', data['results'][0])
         self.assertEqual(self.api.get(reverse('admin-users') + '?search=ama').data['count'], 1)
         self.assertEqual(self.api.get(reverse('admin-users') + '?role=MECANICIEN').data['count'], 1)
@@ -96,7 +96,7 @@ class MechanicTests(AdminBase):
         self.assertEqual((user.role, user.is_staff, user.telephone), ("MECANICIEN", False, "+22895000010"))
         login = APIClient().post(reverse('token_obtain_pair'), {"email": "yao@example.com", "password": "Garage!Solide42"}, format='json')
         self.assertEqual(login.status_code, 200)
-        names = [m['full_name'] for m in api_for(self.driver).get(reverse('mechanic_directory')).data]
+        names = [m['full_name'] for m in api_for(self.driver).get(reverse('mechanic_directory')).data['results']]
         self.assertIn("Yao Doe", names)
 
     def test_creation_rejects_bad_input(self):

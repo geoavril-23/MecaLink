@@ -30,7 +30,7 @@ class PayThenRateFlowTests(TestCase):
         return api
 
     def _history_item(self, user):
-        return self._api(user).get(reverse('breakdown-history')).data[0]
+        return self._api(user).get(reverse('breakdown-history')).data['results'][0]
 
     def _initiate(self, user):
         return self._api(user).post(
@@ -64,7 +64,7 @@ class PayThenRateFlowTests(TestCase):
         response = driver.post(reverse('evaluation-list'), rating, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(self._history_item(self.driver)['rating'], 4)
-        self.assertEqual(driver.get(reverse('mechanic_directory')).data[0]['rating'], 4.0)
+        self.assertEqual(driver.get(reverse('mechanic_directory')).data['results'][0]['rating'], 4.0)
 
     def test_cannot_pay_before_the_job_is_finished(self):
         response = self._initiate(self.driver)

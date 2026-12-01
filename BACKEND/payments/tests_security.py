@@ -130,9 +130,9 @@ class PaymentAccessTests(PaymentSecurityBase):
 
     def test_each_person_sees_only_their_payments(self):
         url = reverse('payment-list')
-        self.assertEqual(len(self.api(self.driver).get(url).data), 1)
-        self.assertEqual(len(self.api(self.mechanic).get(url).data), 1)
-        self.assertEqual(len(self.api(self.other_mechanic).get(url).data), 0)
+        self.assertEqual(self.api(self.driver).get(url).data['count'], 1)
+        self.assertEqual(self.api(self.mechanic).get(url).data['count'], 1)
+        self.assertEqual(self.api(self.other_mechanic).get(url).data['count'], 0)
         response = self.api(self.other_mechanic).get(reverse('payment-detail', args=[self.payment.id]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 

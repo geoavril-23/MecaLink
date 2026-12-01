@@ -107,10 +107,10 @@ class MechanicDirectoryTests(TestCase):
     def _list(self, query=""):
         response = self.api.get(reverse('mechanic_directory') + query)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        return response.data
+        return response.data['results']
 
     def test_lists_every_mechanic_with_contacts_nearest_first(self):
-        data = self._list("?lat=6.1375&lon=1.2123")
+        data = self._list("?lat=6.1375&lon=1.2123&sort=distance")
         self.assertEqual([m['username'] for m in data], ['near', 'far', 'bare'])
         self.assertEqual(data[0]['telephone'], "+22890000002")
         self.assertEqual(data[0]['email'], "near@example.com")

@@ -15,18 +15,15 @@ const REFRESH_MS = 15000;
 
 /** Demande au client de payer dès qu'une de ses interventions est terminée */
 const PaymentReminder: React.FC<{ userId: number }> = ({ userId }) => {
-  const [due, setDue] = useState<DueBreakdown[]>([]);
+  const [due, setDue] = useState<{ count: number; results: DueBreakdown[] }>({ count: 0, results: [] });
   const { pathname } = useLocation();
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await api.get<DueBreakdown[]>('/breakdowns/');
-        if (cancelled || !Array.isArray(res.data)) return;
-        setDue(
-          res.data.filter((b) => b.client === userId && b.status === 'COMPLETED' && b.payment?.status === 'PENDING'),
-        );
+        const res = await api.get<{ count: number; results: DueBreakdown[] }>('/breakdowns/', { params: { due: 'true' } });
+        if (!cancelled) setDue(res.data);
       } catch {
         // Réseau indisponible : on garde le dernier rappel affiché
       }
@@ -40,9 +37,8 @@ const PaymentReminder: React.FC<{ userId: number }> = ({ userId }) => {
   }, [userId, pathname]);
 
   // L'historique affiche déjà le formulaire de paiement
-  if (due.length === 0 || pathname === '/app/history') return null;
-
-  const first = due[0];
+  const first = due.results[0];
+  if (!first || pathname === '/app/history') return null;
 
   return (
     <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-rose-200 bg-rose-50 px-5 py-4 dark:border-rose-800 dark:bg-rose-950/40">
@@ -52,7 +48,7 @@ const PaymentReminder: React.FC<{ userId: number }> = ({ userId }) => {
         </p>
         <p>
           {first.registration_number || 'Votre véhicule'}
-          {due.length > 1 && ` · ${due.length} paiements à effectuer`}
+          {due.count > 1 && ` · ${due.count} paiements à effectuer`}
         </p>
       </div>
       <Link to="/app/history" className="flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-700">

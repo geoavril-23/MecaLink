@@ -1,3 +1,5 @@
+import Pagination from '../../components/common/Pagination';
+import { PER_PAGE } from '../../hooks/usePaged';
 import { displayName, nameInitials } from '../../utils/names';
 import { FaStar, FaWhatsapp } from "react-icons/fa6";
 import { LuArrowRight, LuCar, LuMail, LuMapPin, LuMessageCircle, LuPhone, LuPowerOff, LuSatelliteDish, LuTimer, LuUser, LuWifi, LuZap } from "react-icons/lu";
@@ -58,6 +60,8 @@ export default function DashboardMechanic() {
 
   // Pannes disponibles & mission active
   const [availableBreakdowns, setAvailableBreakdowns] = useState<Breakdown[]>([]);
+  const [nearbyPage, setNearbyPage] = useState(1);
+  const [nearbyCount, setNearbyCount] = useState(0);
   const [activeMission, setActiveMission] = useState<Breakdown | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -119,6 +123,7 @@ export default function DashboardMechanic() {
   useEffect(() => {
     if (!isOnline) {
       setAvailableBreakdowns([]);
+      setNearbyCount(0);
       setIncomingAlert(null);
       return;
     }
@@ -129,7 +134,7 @@ export default function DashboardMechanic() {
       fetchKPIs();
     }, 15000);
     return () => clearInterval(interval);
-  }, [isOnline, mechanicPos]);
+  }, [isOnline, mechanicPos, nearbyPage]);
 
   // 4. Décompte de 30 secondes pour les alertes
   useEffect(() => {
@@ -152,25 +157,12 @@ export default function DashboardMechanic() {
 
   const fetchBreakdownData = async () => {
     try {
-      const response = await breakdowns.getPending(mechanicPos.lat, mechanicPos.lon, 30);
-      const pending: Breakdown[] = Array.isArray(response.data)
-        ? response.data
-        : Array.isArray(response.data?.results)
-          ? response.data.results
-          : [];
+      const response = await breakdowns.getPending(mechanicPos.lat, mechanicPos.lon, 30, nearbyPage);
+      const { results: pending, count } = response.data as { results: Breakdown[]; count: number };
 
       // Vérifier si une mission est déjà assignée à ce mécanicien
-      const allRes = await mechanic.getAssignedMissions();
-      const allBreakdowns: Breakdown[] = Array.isArray(allRes.data)
-        ? allRes.data
-        : Array.isArray(allRes.data?.results)
-          ? allRes.data.results
-          : [];
-      const currentActive = allBreakdowns.find(
-        (b: Breakdown) =>
-          (b.status === 'ACCEPTED' || b.status === 'IN_PROGRESS') &&
-          (b.mechanic === user?.id || b.mechanic_username === user?.username)
-      );
+      const activeRes = await mechanic.getAssignedMissions();
+      const currentActive = (activeRes.data as { results: Breakdown[] }).results[0];
 
       if (currentActive) {
         setActiveMission(currentActive);
@@ -179,11 +171,15 @@ export default function DashboardMechanic() {
         // Intervention terminée ou annulée : plus de fiche client ni de boutons de contact
         setActiveMission(null);
         setAvailableBreakdowns(pending);
-        if (pending.length > 0 && !incomingAlert && !activeMission) {
+        setNearbyCount(count);
+        // L'alerte porte sur la demande la plus proche, donc sur la première page
+        if (nearbyPage === 1 && pending.length > 0 && !incomingAlert && !activeMission) {
           setIncomingAlert(pending[0]);
         }
       }
     } catch (err) {
+      // La page affichée n'existe plus (demandes prises entre-temps) : retour au début
+      if ((err as { response?: { status?: number } }).response?.status === 404) setNearbyPage(1);
       console.error('Erreur pannes:', err);
     } finally {
       setLoading(false);
@@ -648,13 +644,13 @@ export default function DashboardMechanic() {
               <div className="pt-2">
                 <div className="flex justify-between items-center mb-3">
                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    Demandes à proximité ({availableBreakdowns.length})
+                    Demandes à proximité ({nearbyCount})
                   </span>
                   {loading && <span className="text-xs text-indigo-600">Actualisation...</span>}
                 </div>
 
                 {availableBreakdowns.length > 0 ? (
-                  <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                  <div className="space-y-2.5">
                     {availableBreakdowns.map((b) => (
                       <div
                         key={b.id}
@@ -691,6 +687,9 @@ export default function DashboardMechanic() {
                     Aucune panne en attente pour le moment dans votre secteur.
                   </p>
                 )}
+                <div className="mt-3">
+                  <Pagination page={nearbyPage} totalPages={Math.max(1, Math.ceil(nearbyCount / PER_PAGE))} onChange={setNearbyPage} />
+                </div>
               </div>
             </div>
           )}

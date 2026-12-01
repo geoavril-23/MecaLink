@@ -30,13 +30,13 @@ class DisplayNameTests(TestCase):
 
     def test_breakdowns_name_people(self):
         self.breakdown(self.driver)
-        item = self.api(self.driver).get(reverse('breakdown-history')).data[0]
+        item = self.api(self.driver).get(reverse('breakdown-history')).data['results'][0]
         self.assertEqual((item['client_full_name'], item['client_nom'], item['mechanic_name']),
                          ("Ama Kodjo", "Ama Kodjo", "Kofi Mensah"))
 
     def test_missing_name_never_shows_the_email(self):
         breakdown = self.breakdown(self.anonymous)
-        item = self.api(self.anonymous).get(reverse('breakdown-history')).data[0]
+        item = self.api(self.anonymous).get(reverse('breakdown-history')).data['results'][0]
         self.assertEqual(item['client_full_name'], NO_NAME)
         Evaluation.objects.create(breakdown=breakdown, client=self.anonymous, mechanic=self.mechanic, rating=5)
         admin = self.api(self.admin)
@@ -50,7 +50,7 @@ class DisplayNameTests(TestCase):
 
     def test_mechanic_without_name_in_directory(self):
         self.user("autre@example.com", "+22896000005", role="MECANICIEN")
-        names = [m['full_name'] for m in self.api(self.driver).get(reverse('mechanic_directory')).data]
+        names = [m['full_name'] for m in self.api(self.driver).get(reverse('mechanic_directory')).data['results']]
         self.assertEqual(sorted(names), ["Kofi Mensah", NO_NAME])
 
     def test_a_person_can_fill_in_their_name(self):

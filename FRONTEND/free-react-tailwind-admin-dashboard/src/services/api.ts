@@ -146,10 +146,9 @@ export const auth = {
 };
 
 export const breakdowns = {
-  getHistory: () => api.get('/breakdowns/history/'),
   report: (data: any) => api.post('/breakdowns/', data),
-  getPending: (lat: number, lon: number, radius: number = 50) => 
-    api.get(`/breakdowns/pending/?lat=${lat}&lon=${lon}&radius=${radius}`),
+  getPending: (lat: number, lon: number, radius: number = 50, page: number = 1) =>
+    api.get(`/breakdowns/pending/?lat=${lat}&lon=${lon}&radius=${radius}&page=${page}`),
   accept: (id: number) => api.patch(`/breakdowns/${id}/accept/`),
   updateStatus: (id: number, status: string) => api.patch(`/breakdowns/${id}/`, { status }),
   rate: (id: number, ratingData: { rating: number; comment: string }) => 
@@ -159,7 +158,7 @@ export const breakdowns = {
 export const mechanic = {
   getKPIs: () => api.get('/mecanicien/kpis/'),
   toggleAvailability: () => api.post('/mecanicien/toggle-availability/'),
-  getAssignedMissions: () => api.get('/breakdowns/'),
+  getAssignedMissions: () => api.get('/breakdowns/?active=true'),
 };
 
 export default api;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../../services/api';
+import { PER_PAGE } from '../../hooks/usePaged';
 
-export const PER_PAGE = 10;
 const MECHANIC_ROLES = ['MECANICIEN', 'MECHANIC'];
 
 export const money = (value: number | string) => `${Number(value).toLocaleString('fr-FR')} FCFA`;

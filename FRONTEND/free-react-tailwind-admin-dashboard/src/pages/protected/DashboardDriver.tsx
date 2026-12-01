@@ -1,7 +1,8 @@
 import { FaRegCalendarDays } from "react-icons/fa6";
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../services/api';
+import Pagination from '../../components/common/Pagination';
+import { usePaged } from '../../hooks/usePaged';
 
 interface DriverBreakdown {
   id: number;
@@ -20,27 +21,10 @@ const STATUS_LABELS: Record<string, { label: string; badgeClass: string }> = {
 };
 
 const DashboardDriver: React.FC = () => {
-  const [driverBreakdowns, setDriverBreakdowns] = useState<DriverBreakdown[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchBreakdowns = async () => {
-      try {
-        setLoading(true);
-        const res = await api.get('/breakdowns/');
-        const data = Array.isArray(res.data) ? res.data : [];
-        setDriverBreakdowns(data);
-      } catch (err) {
-        console.error('Erreur chargement demandes conducteur:', err);
-        setError('Impossible de charger vos demandes de dépannage.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBreakdowns();
-  }, []);
+  const list = usePaged<DriverBreakdown>('/breakdowns/');
+  const driverBreakdowns = list.items;
+  const loading = list.loading && driverBreakdowns.length === 0;
+  const error = list.error ? 'Impossible de charger vos demandes de dépannage.' : null;
 
   return (
     <div className="min-h-screen space-y-6 sm:p-4 lg:p-6">
@@ -107,6 +91,7 @@ const DashboardDriver: React.FC = () => {
           })}
         </div>
       )}
+      <Pagination page={list.page} totalPages={list.totalPages} onChange={list.goToPage} />
     </div>
   );
 };

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FaStar } from 'react-icons/fa6';
 import { LuLocateFixed, LuMapPin, LuPhone, LuUsers, LuWrench } from 'react-icons/lu';
-import api from '../../services/api';
+import Pagination from '../../components/common/Pagination';
+import { usePaged } from '../../hooks/usePaged';
 import ContactButtons from '../../components/common/ContactButtons';
 import RadiusSelect from '../../components/common/RadiusSelect';
 import MapLinks from '../../components/common/MapLinks';
-import { filterAndSortMechanics, Mechanic, MechanicSort } from '../../utils/mechanics';
+import type { Mechanic, MechanicSort } from '../../utils/mechanics';
 
 const RADIUS_OPTIONS = [5, 10, 25, 50];
 const REFRESH_MS = 15000;
@@ -16,12 +17,9 @@ interface Position {
 }
 
 const NearbyMechanics: React.FC = () => {
-  const [mechanics, setMechanics] = useState<Mechanic[]>([]);
   const [position, setPosition] = useState<Position | null>(null);
   const [locating, setLocating] = useState(true);
   const [locationError, setLocationError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [sort, setSort] = useState<MechanicSort>('all');
   const [radius, setRadius] = useState<number | null>(null);
 
@@ -50,36 +48,25 @@ const NearbyMechanics: React.FC = () => {
     locate();
   }, [locate]);
 
-  // La liste se charge tout de suite, puis à nouveau avec les distances dès que la position est connue
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await api.get('/users/mechanics/', { params: position ?? {} });
-        if (cancelled) return;
-        setMechanics(Array.isArray(res.data) ? res.data : []);
-        setError('');
-      } catch {
-        if (!cancelled) setError('Impossible de charger les mécaniciens. Veuillez réessayer.');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    load();
-    // Les mécaniciens se déplacent : positions rafraîchies régulièrement
-    const timer = window.setInterval(load, REFRESH_MS);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [position]);
-
-  const visible = filterAndSortMechanics(mechanics, sort, position ? radius : null);
+  // Le serveur calcule les distances, trie, filtre et découpe en pages.
+  // Les mécaniciens se déplaçant, la page affichée est rafraîchie régulièrement.
+  const list = usePaged<Mechanic>('/users/mechanics/', {
+    params: {
+      sort,
+      ...(position ? { lat: position.lat, lon: position.lon } : {}),
+      ...(position && radius !== null ? { radius } : {}),
+    },
+    refreshMs: REFRESH_MS,
+  });
+  const visible = list.items;
+  const loading = list.loading && visible.length === 0;
+  const error = list.error ? 'Impossible de charger les mécaniciens. Veuillez réessayer.' : '';
 
   /** « Tous » retire à la fois le tri et le filtre de rayon */
   const choose = (value: MechanicSort) => {
     setSort(value);
     if (value === 'all') setRadius(null);
+    list.setPage(1);
   };
   const isSelected = (value: MechanicSort) => sort === value && (value !== 'all' || radius === null);
 
@@ -115,7 +102,7 @@ const NearbyMechanics: React.FC = () => {
 
         <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
           Rayon
-          <RadiusSelect value={radius} options={RADIUS_OPTIONS} disabled={!position} onChange={setRadius} />
+          <RadiusSelect value={radius} options={RADIUS_OPTIONS} disabled={!position} onChange={(value) => { setRadius(value); list.setPage(1); }} />
         </div>
 
         <button
@@ -202,6 +189,7 @@ const NearbyMechanics: React.FC = () => {
           ))}
         </div>
       )}
+      <Pagination page={list.page} totalPages={list.totalPages} onChange={list.goToPage} />
     </div>
   );
 };

@@ -3,6 +3,8 @@ import { LuArrowRight, LuCar, LuRefreshCw } from "react-icons/lu";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import Pagination from '../components/common/Pagination';
+import { usePaged } from '../hooks/usePaged';
 
 interface Demande {
   id: number;
@@ -20,52 +22,32 @@ interface Demande {
 }
 
 export default function DemandesPage() {
-  const [demandes, setDemandes] = useState<Demande[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [coords, setCoords] = useState<Record<string, number>>({});
+  const [located, setLocated] = useState(false);
   const [acceptingId, setAcceptingId] = useState<number | null>(null);
   const navigate = useNavigate();
 
-  // Charger les demandes depuis le backend Django
-  const fetchDemandes = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      let coordsQuery = '';
-      if (navigator.geolocation) {
-        await new Promise<void>((resolve) => {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              coordsQuery = `?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&radius=30`;
-              resolve();
-            },
-            () => resolve(),
-            { timeout: 3000 }
-          );
-        });
-      }
-
-      // Essaie d'abord /api/mecanicien/demandes-proches/, sinon fallback sur /api/breakdowns/pending/
-      let response;
-      try {
-        response = await api.get(`/mecanicien/demandes-proches/${coordsQuery}`);
-      } catch {
-        response = await api.get(`/breakdowns/pending/${coordsQuery}`);
-      }
-
-      const data = Array.isArray(response.data) ? response.data : [];
-      setDemandes(data);
-    } catch (err) {
-      console.error('Erreur chargement demandes:', err);
-      setError('Impossible de charger les demandes de dépannage.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // La position sert au calcul des distances ; sans elle, la liste s'affiche quand même
   useEffect(() => {
-    fetchDemandes();
+    if (!navigator.geolocation) {
+      setLocated(true);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        setLocated(true);
+      },
+      () => setLocated(true),
+      { timeout: 3000 },
+    );
   }, []);
+
+  const list = usePaged<Demande>('/mecanicien/demandes-proches/', { params: coords, enabled: located });
+  const demandes = list.items;
+  const loading = list.loading && demandes.length === 0;
+  const error = list.error ? 'Impossible de charger les demandes de dépannage.' : null;
+  const fetchDemandes = list.reload;
 
   // Action lorsqu'on clique sur "Accepter"
   const handleAccepter = async (id: number) => {
@@ -81,8 +63,6 @@ export default function DemandesPage() {
         }
       }
 
-      // Retirer la demande acceptée de la liste
-      setDemandes((prev) => prev.filter((d) => d.id !== id));
       // Rediriger vers la vue intervention
       navigate('/app/interventions');
     } catch (err: any) {
@@ -112,7 +92,7 @@ export default function DemandesPage() {
               Demandes de dépannage
             </h1>
             <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-              {demandes.length} en attente
+              {list.count} en attente
             </span>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -219,6 +199,7 @@ export default function DemandesPage() {
           })
         )}
       </div>
+      <Pagination page={list.page} totalPages={list.totalPages} onChange={list.goToPage} />
     </div>
   );
 }

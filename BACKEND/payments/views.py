@@ -37,10 +37,11 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
+        payments = Payment.objects.select_related('breakdown', 'user').order_by('-created_at', '-id')
         if user.is_staff:
-            return Payment.objects.all()
+            return payments
         # Le client voit ses paiements, le mécanicien ceux de ses propres interventions
-        return Payment.objects.filter(Q(user=user) | Q(breakdown__mechanic=user))
+        return payments.filter(Q(user=user) | Q(breakdown__mechanic=user))
 
     @action(detail=True, methods=['post'], url_path='initiate')
     def initiate(self, request, pk=None):

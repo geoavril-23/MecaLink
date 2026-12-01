@@ -33,7 +33,7 @@ class BreakdownHistoryTests(TestCase):
         api.force_authenticate(user=user)
         response = api.get(reverse('breakdown-history'))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        return [item['id'] for item in response.data]
+        return [item['id'] for item in response.data['results']]
 
     def test_history_returns_only_accepted_and_completed_newest_first(self):
         accepted = self._breakdown(self.driver, 'ACCEPTED', self.mechanic)

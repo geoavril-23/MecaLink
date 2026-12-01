@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
+import unicodedata
 import uuid
 from django.db.models import Avg, Count, Q
 from rest_framework.views import APIView
@@ -12,6 +13,7 @@ from google.auth.transport import requests as google_requests
 
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from MecaLink.pagination import FourPerPage, paginated_response
 from .models import MechanicProfile
 from .serializers import (
     UserRegistrationSerializer,
@@ -194,23 +196,29 @@ class AvailableMechanicsListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        available_mechanics = MechanicProfile.objects.filter(est_disponible=True, user__is_active=True)
-        serializer = MechanicListSerializer(available_mechanics, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        available_mechanics = MechanicProfile.objects.filter(
+            est_disponible=True, user__is_active=True).select_related('user').order_by('id')
+        return paginated_response(self, request, available_mechanics, MechanicListSerializer)
 
 
 class MechanicDirectoryView(APIView):
     """
-    Tous les mécaniciens avec contacts, position et note.
-    Avec ?lat=&lon=, la distance est calculée et la liste triée du plus proche au plus lointain.
+    Tous les mécaniciens avec contacts, position et note, 4 par page.
+    ?lat=&lon= calcule les distances ; ?sort=all|distance|rating ; ?radius= (km, avec position).
+    Tri et filtre sont appliqués à l'ensemble avant le découpage en pages.
     """
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        params = request.query_params
         try:
-            position = (float(request.query_params['lat']), float(request.query_params['lon']))
+            position = (float(params['lat']), float(params['lon']))
         except (KeyError, ValueError):
             position = None
+        try:
+            radius = float(params['radius'])
+        except (KeyError, ValueError):
+            radius = None
 
         mechanics = (
             User.objects.filter(role__in=['MECANICIEN', 'MECHANIC'], is_active=True)
@@ -219,12 +227,32 @@ class MechanicDirectoryView(APIView):
                 rating_avg=Avg('received_evaluations__rating'),
                 reviews_count=Count('received_evaluations'),
             )
-            .order_by('username')
+            .order_by('id')
         )
         data = MechanicDirectorySerializer(mechanics, many=True, context={'position': position}).data
-        # Les mécaniciens sans distance connue sont placés à la fin
-        data = sorted(data, key=lambda m: (m['distance_km'] is None, m['distance_km'] or 0))
-        return Response(data, status=status.HTTP_200_OK)
+
+        if position and radius is not None:
+            data = [m for m in data if m['distance_km'] is not None and m['distance_km'] <= radius]
+
+        paginator = FourPerPage()
+        page = paginator.paginate_queryset(sorted(data, key=directory_order(params.get('sort'))), request, view=self)
+        return paginator.get_paginated_response(page)
+
+
+def directory_order(sort):
+    """Clé de tri de l'annuaire. Distance ou note inconnues : à la fin."""
+    def name(m):
+        plain = unicodedata.normalize('NFD', m['full_name']).encode('ascii', 'ignore').decode()
+        return (plain.casefold(), m['id'])
+
+    def distance(m):
+        return (m['distance_km'] is None, m['distance_km'] or 0)
+
+    if sort == 'distance':
+        return lambda m: (distance(m), name(m))
+    if sort == 'rating':
+        return lambda m: (m['rating'] is None, -(m['rating'] or 0), -m['reviews_count'], distance(m), name(m))
+    return name
 
 
 class MechanicKPIView(APIView):
@@ -324,6 +352,6 @@ class DemandesProchesView(APIView):
         from breakdowns.serializers import BreakdownSerializer
 
         # Récupère toutes les pannes en attente
-        pending = Breakdown.objects.filter(status='PENDING').order_by('-created_at')
-        serializer = BreakdownSerializer(pending, many=True, context={'request': request})
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        pending = Breakdown.objects.filter(status='PENDING').select_related(
+            'client', 'mechanic', 'payment', 'evaluation').order_by('-created_at', '-id')
+        return paginated_response(self, request, pending, BreakdownSerializer)

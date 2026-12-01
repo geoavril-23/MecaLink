@@ -14,11 +14,12 @@ class InterventionViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
+        interventions = Intervention.objects.order_by('-created_at', '-id')
         if user.is_staff:
-            return Intervention.objects.all()
+            return interventions
         if getattr(user, 'role', '') == 'MECANICIEN':
-            return Intervention.objects.filter(mechanic=user)
-        return Intervention.objects.filter(breakdown__client=user)
+            return interventions.filter(mechanic=user)
+        return interventions.filter(breakdown__client=user)
 
     @action(detail=False, methods=['post'], url_path='start')
     def start_intervention(self, request):

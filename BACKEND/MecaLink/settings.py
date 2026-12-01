@@ -178,6 +178,9 @@ MAILERS = {
 AUTH_USER_MODEL = 'users.User'
 
 REST_FRAMEWORK = {
+    # Listes découpées par le serveur (4 éléments), pour ne pas le surcharger
+    'DEFAULT_PAGINATION_CLASS': 'MecaLink.pagination.FourPerPage',
+    'PAGE_SIZE': 4,
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     )

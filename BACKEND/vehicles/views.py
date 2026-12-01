@@ -9,7 +9,7 @@ class VehicleViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         # Filtre les véhicules appartenant uniquement à l'utilisateur authentifié
-        return Vehicle.objects.filter(owner=self.request.user)
+        return Vehicle.objects.filter(owner=self.request.user).order_by('-id')
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
