@@ -44,6 +44,14 @@ class PaginationTests(TestCase):
             first = self.assert_pages(self.driver, url, 6)
             self.assertEqual(first['results'][0]['id'], made[-1].id, "les plus récentes d'abord")
 
+    def test_a_page_can_ask_for_fewer_items_but_never_more_than_four(self):
+        self.breakdowns(8, 'COMPLETED', self.mechanic)
+        url = reverse('breakdown-history')
+        data = self.get(self.driver, url + '?page_size=3')
+        self.assertEqual((data['count'], len(data['results'])), (8, 3))
+        self.assertEqual(len(self.get(self.driver, url + '?page_size=3&page=3')['results']), 2)
+        self.assertEqual(len(self.get(self.driver, url + '?page_size=50')['results']), 4)
+
     def test_mechanic_lists(self):
         self.breakdowns(7, 'PENDING')
         self.assert_pages(self.mechanic, reverse('breakdown-pending'), 7)

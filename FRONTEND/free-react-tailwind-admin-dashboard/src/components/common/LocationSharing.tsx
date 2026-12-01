@@ -7,6 +7,9 @@ type Consent = 'granted' | 'declined' | null;
 /** Délai minimal entre deux envois de position */
 const SEND_EVERY_MS = 15000;
 
+/** Au-delà de cette marge d'erreur (en mètres), la position n'est pas fiable */
+const MAX_ACCURACY_M = 3000;
+
 const readConsent = (key: string): Consent => {
   try {
     const value = localStorage.getItem(key);
@@ -68,6 +71,15 @@ const LocationSharing: React.FC<{ userId: number }> = ({ userId }) => {
 
     const watcher = navigator.geolocation.watchPosition(
       (pos) => {
+        // Un ordinateur sans GPS ni Wi-Fi précis est souvent localisé par son adresse IP,
+        // parfois à des milliers de kilomètres : cette position n'est pas partagée
+        if (pos.coords.accuracy > MAX_ACCURACY_M) {
+          setMessage(
+            `Position trop imprécise (à environ ${Math.round(pos.coords.accuracy / 1000)} km près), donc non partagée. ` +
+              'Ouvrez MecaLink sur votre téléphone avec le GPS activé.',
+          );
+          return;
+        }
         latest = { lat: pos.coords.latitude, lon: pos.coords.longitude };
         if (timer === undefined) {
           timer = window.setTimeout(send, Math.max(0, lastSent + SEND_EVERY_MS - Date.now()));

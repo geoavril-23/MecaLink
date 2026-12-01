@@ -16,10 +16,12 @@ interface Options {
   refreshMs?: number;
   /** false : attendre avant de charger */
   enabled?: boolean;
+  /** Éléments par page (4 au maximum) ; 4 par défaut */
+  perPage?: number;
 }
 
 /** Liste découpée par le serveur : seule la page affichée est demandée */
-export function usePaged<T>(url: string, { params = {}, refreshMs, enabled = true }: Options = {}) {
+export function usePaged<T>(url: string, { params = {}, refreshMs, enabled = true, perPage = PER_PAGE }: Options = {}) {
   const [items, setItems] = useState<T[]>([]);
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -33,7 +35,7 @@ export function usePaged<T>(url: string, { params = {}, refreshMs, enabled = tru
     let cancelled = false;
     const load = async () => {
       try {
-        const res = await api.get<Page<T>>(url, { params: { ...(JSON.parse(key) as object), page } });
+        const res = await api.get<Page<T>>(url, { params: { ...(JSON.parse(key) as object), page, page_size: perPage } });
         if (cancelled) return;
         setItems(res.data.results);
         setCount(res.data.count);
@@ -57,7 +59,7 @@ export function usePaged<T>(url: string, { params = {}, refreshMs, enabled = tru
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [url, key, page, enabled, refreshMs, version]);
+  }, [url, key, page, enabled, refreshMs, version, perPage]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   const goToPage = useCallback((next: number) => {
@@ -65,5 +67,5 @@ export function usePaged<T>(url: string, { params = {}, refreshMs, enabled = tru
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  return { items, count, page, setPage, goToPage, loading, error, reload, totalPages: Math.max(1, Math.ceil(count / PER_PAGE)) };
+  return { items, count, page, setPage, goToPage, loading, error, reload, totalPages: Math.max(1, Math.ceil(count / perPage)) };
 }

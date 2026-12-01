@@ -21,8 +21,11 @@ interface Breakdown {
   rating?: number | null;
 }
 
+// Les cartes de l'historique sont hautes (paiement, avis) : 3 par page
+const HISTORY_PER_PAGE = 3;
+
 const BreakdownHistory: React.FC = () => {
-  const list = usePaged<Breakdown>("/breakdowns/history/");
+  const list = usePaged<Breakdown>("/breakdowns/history/", { perPage: HISTORY_PER_PAGE });
   const history = list.items;
 
   const getStatusColor = (status: string) => {

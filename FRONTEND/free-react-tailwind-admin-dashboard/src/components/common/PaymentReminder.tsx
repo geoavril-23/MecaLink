@@ -41,7 +41,7 @@ const PaymentReminder: React.FC<{ userId: number }> = ({ userId }) => {
   if (!first || pathname === '/app/history') return null;
 
   return (
-    <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-rose-200 bg-rose-50 px-5 py-4 dark:border-rose-800 dark:bg-rose-950/40">
+    <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="text-sm text-slate-700 dark:text-slate-200">
         <p className="font-bold">
           Intervention terminée : veuillez payer {first.payment?.total_amount.toLocaleString('fr-FR')} FCFA
