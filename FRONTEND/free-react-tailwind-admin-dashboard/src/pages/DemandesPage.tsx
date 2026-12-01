@@ -1,3 +1,4 @@
+import { displayName } from '../utils/names';
 import { LuArrowRight, LuCar, LuRefreshCw } from "react-icons/lu";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -150,10 +151,7 @@ export default function DemandesPage() {
         ) : (
           demandes.map((demande) => {
             const nomClient =
-              demande.client_nom ||
-              demande.client_full_name ||
-              demande.client_username ||
-              'Conducteur';
+              displayName(demande.client_full_name);
 
             const immat =
               demande.immatriculation ||

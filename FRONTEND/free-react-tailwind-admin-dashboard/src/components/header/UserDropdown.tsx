@@ -4,6 +4,7 @@ import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { displayName, nameInitials } from "../../utils/names";
 
 export default function UserDropdown() {
   const [isOpen, setIsOpen] = useState(false);
@@ -25,14 +26,7 @@ export default function UserDropdown() {
   }
 
   // Initiales de l'utilisateur (max 2 lettres)
-  const initials = user?.full_name
-    ? user.full_name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : (user?.username || "U")[0].toUpperCase();
+  const initials = nameInitials(user?.full_name);
 
   return (
     <div className="relative">
@@ -56,7 +50,7 @@ export default function UserDropdown() {
         {/* Nom + rôle */}
         <span className="hidden sm:flex flex-col items-start">
           <span className="font-semibold text-sm text-gray-800 dark:text-gray-200 leading-tight">
-            {user?.full_name || user?.username || "Utilisateur"}
+            {displayName(user?.full_name)}
           </span>
           <span className="text-[11px] text-gray-400 dark:text-gray-500 leading-tight capitalize">
             {user?.is_staff
@@ -93,10 +87,7 @@ export default function UserDropdown() {
           </div>
           <div className="overflow-hidden">
             <p className="font-semibold text-sm text-gray-900 dark:text-white truncate">
-              {user?.full_name || user?.username || "Utilisateur"}
-            </p>
-            <p className="text-xs text-gray-400 dark:text-gray-500 truncate mt-0.5">
-              {user?.email}
+              {displayName(user?.full_name)}
             </p>
           </div>
         </div>

@@ -130,7 +130,7 @@ class GoogleAuthView(APIView):
                     'username': user.username,
                     'first_name': user.first_name,
                     'last_name': user.last_name,
-                    'full_name': f"{user.first_name} {user.last_name}".strip() or user.username,
+                    'full_name': user.display_name,
                     'telephone': user.telephone,
                     'role': getattr(user, 'role', 'USAGER'),
                     'is_staff': user.is_staff

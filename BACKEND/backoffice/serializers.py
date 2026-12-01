@@ -12,7 +12,7 @@ from .models import ContactMessage
 def display_name(user):
     if user is None:
         return None
-    return user.get_full_name().strip() or user.username
+    return user.display_name
 
 
 def check_password_strength(password, user=None):

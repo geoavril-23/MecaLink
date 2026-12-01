@@ -54,6 +54,11 @@ const Register: React.FC = () => {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
+    if (form.fullName.trim().split(/\s+/).length < 2) {
+      setError('Indiquez votre prénom et votre nom.');
+      return;
+    }
+
     if (form.password !== form.confirmPassword) {
       setError('Les mots de passe ne correspondent pas.');
       return;

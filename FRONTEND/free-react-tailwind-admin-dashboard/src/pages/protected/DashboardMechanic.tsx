@@ -1,3 +1,4 @@
+import { displayName, nameInitials } from '../../utils/names';
 import { FaStar, FaWhatsapp } from "react-icons/fa6";
 import { LuArrowRight, LuCar, LuMail, LuMapPin, LuMessageCircle, LuPhone, LuPowerOff, LuSatelliteDish, LuTimer, LuUser, LuWifi, LuZap } from "react-icons/lu";
 import React, { useState, useEffect } from 'react';
@@ -231,7 +232,7 @@ export default function DashboardMechanic() {
         latitude: acceptedData?.latitude ?? targetBreakdown?.latitude ?? mechanicPos.lat,
         longitude: acceptedData?.longitude ?? targetBreakdown?.longitude ?? mechanicPos.lon,
         description: acceptedData?.description ?? targetBreakdown?.description ?? 'Demande acceptée',
-        client_username: acceptedData?.client_username ?? targetBreakdown?.client_username ?? 'Conducteur',
+        client_username: acceptedData?.client_username ?? targetBreakdown?.client_username ?? '',
         client_full_name: acceptedData?.client_full_name ?? targetBreakdown?.client_full_name,
         client_phone: acceptedData?.client_phone ?? targetBreakdown?.client_phone,
         registration_number: acceptedData?.registration_number ?? targetBreakdown?.registration_number,
@@ -284,20 +285,19 @@ export default function DashboardMechanic() {
       <header className="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex w-full min-w-0 items-center gap-3 sm:gap-4 md:w-auto">
           <div className="shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-blue-500 flex items-center justify-center text-white text-2xl font-black shadow-md shadow-indigo-500/25">
-            {user?.full_name ? user.full_name.charAt(0).toUpperCase() : 'M'}
+            {nameInitials(user?.full_name).charAt(0)}
           </div>
           <div className="min-w-0 [overflow-wrap:anywhere]">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-                {user?.full_name || user?.username || 'Mécanicien Partenaire'}
+                {displayName(user?.full_name)}
               </h1>
               <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
                 MecaPro
               </span>
             </div>
             <p className="text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 mt-0.5">
-              <span>{user?.email}</span>
-              {user?.telephone && <span>• <LuPhone aria-hidden="true" className="inline-block shrink-0 align-[-0.125em]" /> {user.telephone}</span>}
+              {user?.telephone && <span><LuPhone aria-hidden="true" className="inline-block shrink-0 align-[-0.125em]" /> {user.telephone}</span>}
             </p>
           </div>
         </div>
@@ -457,7 +457,7 @@ export default function DashboardMechanic() {
                 </p>
                 <p className="flex items-center gap-2">
                   <span className="shrink-0 text-slate-500"><LuUser aria-hidden="true" className="inline-block shrink-0 align-[-0.125em]" /> Conducteur :</span>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{incomingAlert.client_full_name || incomingAlert.client_username}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{displayName(incomingAlert.client_full_name)}</span>
                 </p>
               </div>
 
@@ -490,7 +490,7 @@ export default function DashboardMechanic() {
               <div className="bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl border border-slate-200 dark:border-slate-600 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h4 className="font-bold text-slate-900 dark:text-white">
-                    {activeMission.client_full_name || activeMission.client_username}
+                    {displayName(activeMission.client_full_name)}
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Véhicule : <span className="font-semibold">{activeMission.registration_number || activeMission.vehicle_details || 'Non spécifié'}</span>

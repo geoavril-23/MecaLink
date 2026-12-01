@@ -75,6 +75,25 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [token, user]);
 
+  // Le profil gardé sur l'appareil peut dater : nom et droits sont relus à l'ouverture
+  useEffect(() => {
+    if (!localStorage.getItem('token')) return;
+    const refresh = async () => {
+      try {
+        const res = await api.get<Partial<User>>('/users/me/');
+        setUser((prev) => {
+          if (!prev || !res.data?.full_name) return prev;
+          const updated = { ...prev, ...res.data };
+          localStorage.setItem('user', JSON.stringify(updated));
+          return updated;
+        });
+      } catch {
+        // Hors ligne : on garde le profil connu
+      }
+    };
+    refresh();
+  }, [token]);
+
   const login = async (credentials: any): Promise<User | undefined> => {
     try {
       const response = await auth.login(credentials);

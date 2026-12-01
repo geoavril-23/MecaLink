@@ -60,7 +60,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
                     "username": user.username,
                     "first_name": user.first_name,
                     "last_name": user.last_name,
-                    "full_name": f"{user.first_name} {user.last_name}".strip() or user.username,
+                    "full_name": user.display_name,
                     "telephone": user.telephone,
                     "role": getattr(user, 'role', 'USAGER'),
                     "is_staff": user.is_staff
@@ -75,9 +75,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
     """
     Serializer pour la consultation et mise à jour du profil utilisateur (téléphone, etc.)
     """
+    full_name = serializers.CharField(source='display_name', read_only=True)
+
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'telephone', 'role', 'is_staff']
+        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'full_name', 'telephone', 'role', 'is_staff']
         read_only_fields = ['id', 'username', 'role', 'is_staff']
 
     def validate_telephone(self, value):
@@ -195,7 +197,7 @@ class MechanicDirectorySerializer(serializers.ModelSerializer):
         return getattr(obj, 'mechanic_profile', None)
 
     def get_full_name(self, obj):
-        return obj.get_full_name().strip() or obj.username
+        return obj.display_name
 
     def get_specialite(self, obj):
         return getattr(self._profile(obj), 'specialite', None) or ''

@@ -5,6 +5,7 @@ import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { displayName } from "../../utils/names";
 
 export interface BreakdownNotification {
   id: number;
@@ -180,10 +181,7 @@ export default function NotificationDropdown() {
           ) : (
             demandes.map((item) => {
               // Calcul nom et prénom du conducteur
-              const clientName =
-                (item.client_first_name || item.client_last_name)
-                  ? `${item.client_first_name || ""} ${item.client_last_name || ""}`.trim()
-                  : (item.client_full_name || item.client_username || "Conducteur");
+              const clientName = displayName(item.client_full_name);
 
               // Initiales pour l'avatar par défaut
               const initials = clientName

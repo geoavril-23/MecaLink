@@ -3,6 +3,7 @@ import { FaRegCalendarDays, FaScrewdriverWrench } from "react-icons/fa6";
 import { breakdowns } from "../../services/api";
 import Badge from "../../components/ui/badge/Badge";
 import Pagination from "../../components/common/Pagination";
+import { displayName } from "../../utils/names";
 import PaymentAndRating, { PaymentInfo } from "../../components/common/PaymentAndRating";
 
 interface Breakdown {
@@ -15,6 +16,7 @@ interface Breakdown {
   status: string;
   created_at: string;
   mechanic_username?: string;
+  mechanic_name?: string | null;
   payment?: PaymentInfo | null;
   rating?: number | null;
 }
@@ -116,7 +118,7 @@ const BreakdownHistory: React.FC = () => {
 
                     {/* Nom & Prénom du conducteur */}
                     <p className="mt-2 text-base font-semibold text-gray-900 dark:text-white [overflow-wrap:anywhere]">
-                      Conducteur : <span className="text-primary">{b.client_full_name || b.client_username || "Conducteur inconnu"}</span>
+                      Conducteur : <span className="text-primary">{displayName(b.client_full_name)}</span>
                     </p>
 
                     {/* Date & Heure */}
@@ -137,10 +139,10 @@ const BreakdownHistory: React.FC = () => {
                   {b.description}
                 </p>
 
-                {b.mechanic_username && (
+                {b.mechanic_name && (
                   <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400 [overflow-wrap:anywhere]">
                     <FaScrewdriverWrench aria-hidden="true" className="shrink-0" />
-                    Mécanicien : <span className="text-gray-800 dark:text-gray-200 font-semibold">{b.mechanic_username}</span>
+                    Mécanicien : <span className="text-gray-800 dark:text-gray-200 font-semibold">{b.mechanic_name}</span>
                   </p>
                 )}
 

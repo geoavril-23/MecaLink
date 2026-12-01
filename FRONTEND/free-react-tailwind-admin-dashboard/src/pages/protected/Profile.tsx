@@ -1,8 +1,10 @@
 import { FaCircle } from "react-icons/fa6";
-import { LuCamera, LuCheck, LuChevronRight, LuHistory, LuLayoutDashboard, LuLock, LuLogOut, LuMail, LuPencil, LuPhone, LuSquarePen, LuTriangleAlert, LuUpload } from "react-icons/lu";
+import { LuCamera, LuCheck, LuChevronRight, LuHistory, LuLayoutDashboard, LuLock, LuLogOut, LuPencil, LuPhone, LuSquarePen, LuTriangleAlert, LuUpload } from "react-icons/lu";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import NameField from '../../components/common/NameField';
+import { displayName, nameInitials } from '../../utils/names';
 import api from '../../services/api';
 
 interface MechanicProfileData {
@@ -202,14 +204,7 @@ const Profile: React.FC = () => {
     );
   }
 
-  const initials = user.full_name
-    ? user.full_name
-        .split(' ')
-        .map((n) => n[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2)
-    : (user.username || 'U')[0].toUpperCase();
+  const initials = nameInitials(user.full_name);
 
   const roleLabel = user.is_staff
     ? 'Administrateur'
@@ -249,7 +244,7 @@ const Profile: React.FC = () => {
           <div className="w-full min-w-0 flex-1 text-center sm:w-auto sm:text-left [overflow-wrap:anywhere]">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 mb-1">
               <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">
-                {user.full_name || user.username}
+                {displayName(user.full_name)}
               </h1>
               <span
                 className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${roleColor}`}
@@ -257,10 +252,6 @@ const Profile: React.FC = () => {
                 {roleLabel}
               </span>
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-400">@{user.username}</p>
-            {user.email && (
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5"><LuMail aria-hidden="true" className="inline-block shrink-0 align-[-0.125em]" /> {user.email}</p>
-            )}
             {user.telephone && (
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5"><LuPhone aria-hidden="true" className="inline-block shrink-0 align-[-0.125em]" /> {user.telephone}</p>
             )}
@@ -375,8 +366,7 @@ const Profile: React.FC = () => {
           Informations du compte
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <InfoField label="Nom complet" value={user.full_name || '—'} />
-          <InfoField label="Nom d'utilisateur" value={`@${user.username}`} />
+          <NameField />
           <InfoField label="Adresse e-mail" value={user.email || '—'} />
 
           {/* ── Champ Téléphone Interactif ── */}

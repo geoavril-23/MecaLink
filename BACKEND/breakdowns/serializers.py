@@ -13,6 +13,7 @@ class BreakdownSerializer(serializers.ModelSerializer):
     client_phone = serializers.SerializerMethodField()
     client_email = serializers.SerializerMethodField()
     mechanic_username = serializers.CharField(source='mechanic.username', read_only=True)
+    mechanic_name = serializers.CharField(source='mechanic.display_name', read_only=True, default=None)
     client_nom = serializers.SerializerMethodField()
     panne_type = serializers.CharField(source='description', read_only=True)
     immatriculation = serializers.CharField(source='registration_number', read_only=True)
@@ -23,7 +24,7 @@ class BreakdownSerializer(serializers.ModelSerializer):
         model = Breakdown
         fields = [
             'id', 'client', 'client_username', 'client_first_name', 'client_last_name',
-            'client_full_name', 'client_phone', 'client_email', 'mechanic', 'mechanic_username',
+            'client_full_name', 'client_phone', 'client_email', 'mechanic', 'mechanic_username', 'mechanic_name',
             'registration_number', 'latitude', 'longitude', 'description',
             'status', 'distance_km', 'created_at', 'updated_at', 'payment', 'rating',
             # Alias de compatibilité
@@ -73,10 +74,7 @@ class BreakdownSerializer(serializers.ModelSerializer):
         return obj.status
 
     def get_client_full_name(self, obj):
-        if obj.client:
-            full = f"{obj.client.first_name} {obj.client.last_name}".strip()
-            return full or obj.client.username
-        return "Conducteur inconnu"
+        return obj.client.display_name
 
     def get_distance_km(self, obj):
         request = self.context.get('request')

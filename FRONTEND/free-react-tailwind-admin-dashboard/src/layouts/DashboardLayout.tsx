@@ -6,6 +6,7 @@ import AppHeader from './AppHeader';
 import Backdrop from './Backdrop';
 import LocationSharing from '../components/common/LocationSharing';
 import PaymentReminder from '../components/common/PaymentReminder';
+import NameReminder from '../components/common/NameReminder';
 import { useAuth } from '../context/AuthContext';
 
 // ─────────────────────────────────────────────
@@ -33,6 +34,7 @@ const DashboardContent: React.FC = () => {
                 <AppHeader />
                 <main className="p-4 mx-auto max-w-screen-2xl md:p-6 2xl:p-10">
                     {/* Placé dans le layout : le partage continue d'une page à l'autre */}
+                    <NameReminder />
                     {user && isMechanic && <LocationSharing key={user.id} userId={user.id} />}
                     {user && !isMechanic && !user.is_staff && <PaymentReminder userId={user.id} />}
                     <Outlet />

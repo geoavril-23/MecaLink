@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import PageSearch from "../components/header/PageSearch";
 import { getNavItems, isAdminRole, isMechanicRole } from "./navigation";
 import { searchPages } from "../utils/navSearch";
+import { displayName, nameInitials } from "../utils/names";
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, toggleMobileSidebar, searchQuery, setSearchQuery } = useSidebar();
@@ -126,11 +127,11 @@ const AppSidebar: React.FC = () => {
           <div className="mt-auto mb-6 p-4 rounded-2xl bg-slate-800/80 border border-slate-700/60">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-indigo-900/60 border border-indigo-700/50 flex items-center justify-center text-sm font-bold text-indigo-300">
-                {user?.full_name ? user.full_name.charAt(0).toUpperCase() : "M"}
+                {nameInitials(user?.full_name).charAt(0)}
               </div>
               <div className="flex-1 overflow-hidden">
                 <p className="text-xs font-bold text-white truncate">
-                  {user?.full_name || user?.username || "Utilisateur MecaLink"}
+                  {displayName(user?.full_name)}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />

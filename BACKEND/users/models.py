@@ -10,6 +10,11 @@ class User(AbstractUser):
     telephone = models.CharField(max_length=20, unique=True)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='USAGER')
 
+    @property
+    def display_name(self):
+        """Prénom et nom affichés aux autres : jamais l'adresse e-mail ni l'identifiant."""
+        return self.get_full_name().strip() or "Nom non renseigné"
+
 
 class MechanicProfile(models.Model):
     user = models.OneToOneField(
