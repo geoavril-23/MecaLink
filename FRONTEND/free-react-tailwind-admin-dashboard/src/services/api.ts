@@ -158,7 +158,7 @@ export const breakdowns = {
 export const mechanic = {
   getKPIs: () => api.get('/mecanicien/kpis/'),
   toggleAvailability: () => api.post('/mecanicien/toggle-availability/'),
-  getAssignedMissions: () => api.get('/breakdowns/?active=true'),
+  getAssignedMissions: (lat: number, lon: number) => api.get(`/breakdowns/?active=true&lat=${lat}&lon=${lon}`),
 };
 
 export default api;

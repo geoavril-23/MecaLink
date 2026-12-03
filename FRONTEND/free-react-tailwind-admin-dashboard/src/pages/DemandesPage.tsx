@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import Pagination from '../components/common/Pagination';
+import ClientInfo from '../components/common/ClientInfo';
 import { usePaged } from '../hooks/usePaged';
 
 interface Demande {
@@ -11,6 +12,10 @@ interface Demande {
   client_nom?: string;
   client_full_name?: string;
   client_username?: string;
+  client_phone?: string | null;
+  client_email?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   immatriculation?: string;
   registration_number?: string;
   panne_type?: string;
@@ -155,7 +160,7 @@ export default function DemandesPage() {
                 key={demande.id}
                 className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-500 p-5 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition shadow-sm hover:shadow-md"
               >
-                <div>
+                <div className="min-w-0 space-y-3">
                   <div className="flex items-center gap-2 mb-2">
                     <span className="inline-block px-3 py-1 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 text-xs font-bold rounded-full border border-indigo-200 dark:border-indigo-800">
                       {typePanne}
@@ -177,6 +182,14 @@ export default function DemandesPage() {
                       Distance : <span className="font-semibold text-indigo-600 dark:text-indigo-400">{dist}</span>
                     </span>
                   </p>
+                  <ClientInfo
+                    name={nomClient}
+                    phone={demande.client_phone}
+                    email={demande.client_email}
+                    latitude={demande.latitude}
+                    longitude={demande.longitude}
+                    distanceKm={demande.distance_km}
+                  />
                 </div>
 
                 <button

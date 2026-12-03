@@ -1,8 +1,10 @@
 import Pagination from '../../components/common/Pagination';
+import ClientInfo from '../../components/common/ClientInfo';
+import ContactButtons from '../../components/common/ContactButtons';
 import { PER_PAGE } from '../../hooks/usePaged';
 import { displayName, nameInitials } from '../../utils/names';
-import { FaStar, FaWhatsapp } from "react-icons/fa6";
-import { LuArrowRight, LuCar, LuMail, LuMapPin, LuMessageCircle, LuPhone, LuPowerOff, LuSatelliteDish, LuTimer, LuUser, LuWifi, LuZap } from "react-icons/lu";
+import { FaStar } from "react-icons/fa6";
+import { LuArrowRight, LuCar, LuMapPin, LuPhone, LuPowerOff, LuSatelliteDish, LuTimer, LuUser, LuWifi, LuZap } from "react-icons/lu";
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -161,7 +163,7 @@ export default function DashboardMechanic() {
       const { results: pending, count } = response.data as { results: Breakdown[]; count: number };
 
       // Vérifier si une mission est déjà assignée à ce mécanicien
-      const activeRes = await mechanic.getAssignedMissions();
+      const activeRes = await mechanic.getAssignedMissions(mechanicPos.lat, mechanicPos.lon);
       const currentActive = (activeRes.data as { results: Breakdown[] }).results[0];
 
       if (currentActive) {
@@ -457,6 +459,17 @@ export default function DashboardMechanic() {
                 </p>
               </div>
 
+              <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-700">
+                <ClientInfo
+                  name={displayName(incomingAlert.client_full_name)}
+                  phone={incomingAlert.client_phone}
+                  email={incomingAlert.client_email}
+                  latitude={incomingAlert.latitude}
+                  longitude={incomingAlert.longitude}
+                  distanceKm={incomingAlert.distance_km}
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3 mt-5">
                 <button
                   onClick={handleRefuseMission}
@@ -492,67 +505,24 @@ export default function DashboardMechanic() {
                     Véhicule : <span className="font-semibold">{activeMission.registration_number || activeMission.vehicle_details || 'Non spécifié'}</span>
                   </p>
                 </div>
-                {(() => {
-                  const phone = activeMission.client_phone?.trim();
-                  const waPhone = phone ? phone.replace(/[^\d]/g, '') : '';
-                  const email =
-                    activeMission.client_email?.trim() ||
-                    (activeMission.client_username?.includes('@') ? activeMission.client_username.trim() : '');
-
-                  return (
-                    <div className="flex items-center gap-2">
-                      {phone && (
-                        <a
-                          href={`tel:${phone}`}
-                          title={`Appeler ${phone}`}
-                          aria-label="Appeler le client"
-                          className="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center shadow-sm transition"
-                        >
-                          <LuPhone aria-hidden="true" className="w-4 h-4" />
-                        </a>
-                      )}
-
-                      {waPhone && (
-                        <a
-                          href={`https://wa.me/${waPhone}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={`WhatsApp (${phone})`}
-                          aria-label="Envoyer un message WhatsApp"
-                          className="w-9 h-9 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white flex items-center justify-center shadow-sm transition"
-                        >
-                          <FaWhatsapp aria-hidden="true" className="w-4 h-4 " />
-                        </a>
-                      )}
-
-                      {phone && (
-                        <a
-                          href={`sms:${phone}`}
-                          title={`SMS (${phone})`}
-                          aria-label="Envoyer un SMS"
-                          className="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-sm transition"
-                        >
-                          <LuMessageCircle aria-hidden="true" className="w-4 h-4" />
-                        </a>
-                      )}
-
-                      {email && (
-                        <a
-                          href={`mailto:${email}`}
-                          title={`Envoyer un mail (${email})`}
-                          aria-label="Envoyer un mail"
-                          className="w-9 h-9 rounded-xl bg-slate-700 hover:bg-slate-800 dark:bg-slate-600 dark:hover:bg-slate-500 text-white flex items-center justify-center shadow-sm transition"
-                        >
-                          <LuMail aria-hidden="true" className="w-4 h-4" />
-                        </a>
-                      )}
-
-                      {!phone && !email && (
-                        <span className="text-xs text-slate-400">Contact masqué</span>
-                      )}
-                    </div>
-                  );
-                })()}
+                <div className="space-y-2">
+                  <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-700 dark:text-slate-200">
+                    <span className="flex items-center gap-1.5 font-semibold">
+                      <LuPhone aria-hidden="true" className="shrink-0" /> {activeMission.client_phone || 'Numéro non renseigné'}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <LuMapPin aria-hidden="true" className="shrink-0" />
+                      {activeMission.distance_km != null && Number.isFinite(Number(activeMission.distance_km))
+                        ? `À ${Number(activeMission.distance_km).toFixed(1)} km de vous`
+                        : 'Distance inconnue'}
+                    </span>
+                  </p>
+                  <ContactButtons
+                    name={displayName(activeMission.client_full_name)}
+                    phone={activeMission.client_phone}
+                    email={activeMission.client_email}
+                  />
+                </div>
               </div>
 
               {/* Description de la panne */}

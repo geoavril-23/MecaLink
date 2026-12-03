@@ -1,14 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LuLocateFixed, LuLocateOff } from 'react-icons/lu';
 import api from '../../services/api';
+import { imprecisePositionMessage, MAX_ACCURACY_M } from '../../utils/geo';
 
 type Consent = 'granted' | 'declined' | null;
 
 /** Délai minimal entre deux envois de position */
 const SEND_EVERY_MS = 15000;
-
-/** Au-delà de cette marge d'erreur (en mètres), la position n'est pas fiable */
-const MAX_ACCURACY_M = 3000;
 
 const readConsent = (key: string): Consent => {
   try {
@@ -74,10 +72,7 @@ const LocationSharing: React.FC<{ userId: number }> = ({ userId }) => {
         // Un ordinateur sans GPS ni Wi-Fi précis est souvent localisé par son adresse IP,
         // parfois à des milliers de kilomètres : cette position n'est pas partagée
         if (pos.coords.accuracy > MAX_ACCURACY_M) {
-          setMessage(
-            `Position trop imprécise (à environ ${Math.round(pos.coords.accuracy / 1000)} km près), donc non partagée. ` +
-              'Ouvrez MecaLink sur votre téléphone avec le GPS activé.',
-          );
+          setMessage(`${imprecisePositionMessage(pos.coords.accuracy)} Votre position n’est pas partagée.`);
           return;
         }
         latest = { lat: pos.coords.latitude, lon: pos.coords.longitude };

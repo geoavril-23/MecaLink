@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import { imprecisePositionMessage, MAX_ACCURACY_M } from '../../utils/geo';
 
 export default function ReportBreakdown() {
   const [registrationNumber, setRegistrationNumber] = useState('');
@@ -16,6 +17,11 @@ export default function ReportBreakdown() {
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        // Les mécaniciens se déplacent vers ce point : une position estimée par adresse IP est refusée
+        if (pos.coords.accuracy > MAX_ACCURACY_M) {
+          setMessage(imprecisePositionMessage(pos.coords.accuracy));
+          return;
+        }
         setLatitude(pos.coords.latitude);
         setLongitude(pos.coords.longitude);
       },
@@ -40,7 +46,7 @@ export default function ReportBreakdown() {
       setMessage('Panne signalée avec succès.');
       setRegistrationNumber('');
       setDescription('');
-    } catch (err) {
+    } catch {
       setMessage('Erreur lors de l\'envoi.');
     } finally {
       setLoading(false);
